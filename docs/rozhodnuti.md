@@ -305,3 +305,18 @@ po `CLAUDE.md` a před svými dokumenty; při rozporu s jiným dokumentem platí
 
 70. **Úlohy jsou ve výchozí stránce skryté** (Michal): menu „Úlohy“ se ukáže jen po odkazu `#uloha=N` nebo `#ulohy` (první úloha + menu) a pak zůstane v té záložce prohlížeče. Odkazy má učitel v taháku.
 71. **Názvy a zadání úloh popisují příznak, nikdy příčinu** (Michal: úloha se nesmí jmenovat „Vadné DNS“). Úloha 11 → „Podle adresy ano, podle jména ne“. Příčinu zná jen učitel (sloupec v taháku).
+
+## 2026-11-30 — připomínky Michala (KOMENTAR.md v mybrainu)
+
+72. **Rozpojený kabel v úlohách bez velké cedulky.** Kabel vypadá „normálně“; stav spoje zjistí student až
+    kliknutím na kolečko (konektor) ve spoji: malá karta „Spoj Alice – SW1 Fa0/1: spojeno / rozpojeno“ s akcí
+    „Zapojit / Rozpojit“. Teprve po kliknutí se u rozpojeného spoje objeví červená vlaječka. Proč: admin při
+    problému na L1 jde zkontrolovat spoj; klik = „teď zkoumám tenhle spoj“. Platí i pro úlohu 13.
+73. **Méně „Simulátor zjednodušuje“.** Michal: opakované upozornění v každém příkazu a kroku je otravné a snižuje
+    čitelnost. Nově: (a) **uvítací okno** při první návštěvě (stav v localStorage, znovu z odkazu „O simulátoru“
+    v patičce) a odstavec v README: co je zjednodušeno obecně (preambule, pořadí bitů, náhodné porty, časy,
+    IPv6, kontrolní součty jen naznačené, výstupy příkazů napodobené); (b) **v terminálu žádné poznámky
+    o věrnosti simulace** („Simulátor: …“), jen věcné vysvětlení výstupu, pokud pomáhá; (c) v textech kroků
+    zůstane zjednodušení jen tam, kde by bez něj vznikla miskoncepce (např. předvyplněná ARP tabulka v úrovni 2),
+    a to jako **malý rozbalovací čip „≈ zjednodušeno“**, ne odstavec. Mění pravidlo „zjednodušení vždy výslovně
+    označit“: označit ano, ale nenápadně a jen tam, kde na tom záleží.
