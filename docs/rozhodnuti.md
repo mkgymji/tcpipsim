@@ -326,3 +326,12 @@ po `CLAUDE.md` a před svými dokumenty; při rozporu s jiným dokumentem platí
     a v taháku se úlohy číslují 1–8 podle `TASK_ORDER` (`taskNo()` v `js/ui/urlstate.js`); `#uloha=N` je pořadí
     v menu. Interní id zůstávají v kódu, testech a specifikaci (docs/spec/ulohy.md). Starší odkazy `#uloha=4`
     apod. teď vedou na jinou úlohu (pilot je ještě nepoužíval, `#ulohy` platí dál).
+
+75. **Tab doplňuje příkazy v terminálu** (Michal 2026-11-30: studenty učí doplňovat tabulátorem). Slova bere
+    jen z registru příkazů (`js/cli/commands.js`), takže nikdy nedoplní něco, co terminál neumí; zástupná slova
+    (`<IP>`, `<URL>`) nedoplňuje. Linux (bash): jediná shoda → slovo a mezera, víc shod → společný začátek,
+    druhý Tab vypíše možnosti. Cisco IOS: doplní i po zkratkách (`sh ip ro` → `sh ip route`), při víc shodách
+    nic (možnosti ukáže `?`), stejně jako skutečné IOS. Windows: chová se jako bash. Vědomé zjednodušení:
+    skutečný `cmd.exe` Tabem doplňuje jen názvy souborů, ne příkazy (PowerShell příkazy doplňuje); pro výuku
+    návyku „piš začátek a Tab“ je to užitečnější a miskoncepci to nevytváří. Shift+Tab dál přesouvá fokus
+    (přístupnost). Kód `js/cli/complete.js`, testy `tests/core/complete.test.js` a interact.html.

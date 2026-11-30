@@ -7,6 +7,7 @@ Tisk: A4 na výšku. Soubor se generuje z kódu (`node tools/tahak.mjs`), ručn�
 
 - Klikni na uzel (PC, switch, router, server) a stiskni **F2** nebo tlačítko **Terminál**.
 - Nápověda: `help` nebo `?` (Windows), `?` (IOS), `help` (Linux) vypíše příkazy, které terminál v dané úrovni umí.
+- **Tab** doplní rozepsaný příkaz (jen z příkazů v tomto taháku). Windows a Linux: víc možností → doplní společný začátek, druhý Tab je vypíše. Cisco IOS: doplní i za zkratkami (`sh ip ro` → `sh ip route`), víc možností ukáže `?`. Šipka nahoru vrátí předchozí příkaz.
 - Odkaz rovnou na krok s otevřeným terminálem a zadaným příkazem:
   `#u=<úroveň>&k=<krok>&t=<uzel>&c=<příkaz>`, například
   https://mkgymji.github.io/tcpipsim/#u=3&k=9&t=R1&c=enable&c=show%20ip%20route

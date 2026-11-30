@@ -11,6 +11,7 @@ import { liftAnchor, laneEnd, mediumHtml, mediumDevice, placeLane, slideFloat, c
   columnSwitchLabel } from './lift.js';
 import { frameFields } from '../wire/fields.js';
 import { execute, promptOf, dialectOf } from '../cli/shell.js';
+import { tabKey } from '../cli/complete.js';
 import { isHost } from '../devices/types.js';
 
 // role sloupce; při úzkém sloupci nebo se štítkem „Teď Bob“ CSS ukáže jen šipku (720p)
@@ -204,6 +205,14 @@ export function createLevel2(host) {
     const input = e.target;
     if (e.key === 'Enter') { runCmd(input.value); e.preventDefault(); return; }
     if (e.key === 'Escape') { closeTerm(); e.preventDefault(); return; }
+    const tab = termNode() && tabKey(e, ui.term, termNode(), { level: level.id });
+    if (tab?.list) {
+      const node = termNode();
+      (ui.term.log[node.id] ??= []).push({ kind: 'cmd', prompt: promptOf(node), text: tab.line }, { kind: 'out', line: tab.list.join('  ') });
+      renderTerm();
+      Object.assign($('term-input'), { value: tab.line }).focus();
+    }
+    if (tab) return;
     const hist = ui.term.hist[ui.term.node] ?? [];
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       if (!hist.length) return;

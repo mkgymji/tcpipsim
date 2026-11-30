@@ -13,6 +13,7 @@ import { tipEvaluator, evalTip } from './tips.js';
 import { placeLane, slideFloat, dropNote, columnSwitchLabel, stepPair } from './lift.js';
 import { pduFields } from '../wire/fields.js';
 import { execute, promptOf, dialectOf } from '../cli/shell.js';
+import { tabKey } from '../cli/complete.js';
 import { stepLabel } from '../core/timeline.js';
 
 // role sloupce; při úzkém sloupci nebo se štítkem „Teď Bob“ CSS ukáže jen šipku (720p)
@@ -255,6 +256,14 @@ export function createLevel3(host, cfg = {}) {
     const input = e.target;
     if (e.key === 'Enter') { runCmd(input.value); e.preventDefault(); return; }
     if (e.key === 'Escape') { closeTerm(); e.preventDefault(); return; }
+    const tnode = termNode();
+    const tab = tnode && tabKey(e, ui.term, tnode, { level: level.id, mode: modeOf(tnode.id) });
+    if (tab?.list) {
+      (ui.term.log[tnode.id] ??= []).push({ kind: 'cmd', prompt: promptOf(tnode, modeOf(tnode.id)), text: tab.line }, { kind: 'out', line: tab.list.join('  ') });
+      renderTerm();
+      Object.assign($('term-input'), { value: tab.line }).focus();
+    }
+    if (tab) return;
     const hist = ui.term.hist[ui.term.node] ?? [];
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       if (!hist.length) return;

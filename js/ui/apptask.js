@@ -6,6 +6,7 @@ import base from '../../scenarios/uroven4-transport.js';
 import { createTask, applyFix, evaluate, runCommand, nodeView, effTopo, hint3Of, resolveName } from '../scenario/task.js';
 import { validateIpv4, classMask } from '../core/hostcfg.js';
 import { dialectOf, promptOf, execute } from '../cli/shell.js';
+import { tabKey } from '../cli/complete.js';
 import { termLinesHtml, termTitle } from './render2.js';
 import { xrayHtml3 } from './render3.js';
 import { esc } from './render.js';
@@ -179,6 +180,14 @@ export function startTaskMode({ id, seed }) {
     const input = e.target;
     const hist = ui.term.hist[ui.term.node] ?? [];
     if (e.key === 'Enter') { const v = input.value; input.value = ''; runLine(v); e.preventDefault(); return; }
+    const tnode = termNode();
+    const tab = tnode && tabKey(e, ui.term, tnode, { level: 4, tasks: true, mode: modeOf(tnode.id) });
+    if (tab?.list) {
+      (ui.term.log[tnode.id] ??= []).push({ kind: 'cmd', prompt: promptOf(tnode, modeOf(tnode.id)), text: tab.line }, { kind: 'out', lines: [tab.list.join('  ')] });
+      renderTerm({ focus: true });
+      Object.assign($('term-input'), { value: tab.line }).focus();
+    }
+    if (tab) return;
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       if (!hist.length) return;
       if (e.key === 'ArrowUp') ui.term.pos = ui.term.pos < 0 ? hist.length - 1 : Math.max(0, ui.term.pos - 1);
