@@ -320,3 +320,9 @@ po `CLAUDE.md` a před svými dokumenty; při rozporu s jiným dokumentem platí
     zůstane zjednodušení jen tam, kde by bez něj vznikla miskoncepce (např. předvyplněná ARP tabulka v úrovni 2),
     a to jako **malý rozbalovací čip „≈ zjednodušeno“**, ne odstavec. Mění pravidlo „zjednodušení vždy výslovně
     označit“: označit ano, ale nenápadně a jen tam, kde na tom záleží.
+
+74. **Čísla úloh na webu = pořadí v menu** (Michal 2026-11-30: „proč mají ta čísla i na webu?“). Interní
+    čísla modelových situací (4, 1, 5, 7, 10, 11, 3, 13 z výběru v rozh. 68) studenty mátla. Na webu, v adrese
+    a v taháku se úlohy číslují 1–8 podle `TASK_ORDER` (`taskNo()` v `js/ui/urlstate.js`); `#uloha=N` je pořadí
+    v menu. Interní id zůstávají v kódu, testech a specifikaci (docs/spec/ulohy.md). Starší odkazy `#uloha=4`
+    apod. teď vedou na jinou úlohu (pilot je ještě nepoužíval, `#ulohy` platí dál).

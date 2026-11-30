@@ -6,7 +6,7 @@
 import { stepLabel } from './core/timeline.js';
 import { LEVELS } from './levels.js';
 import { esc, stepTitle } from './ui/render.js';
-import { parseHash, parseLevel, formatHash, parseTaskHash, formatTaskHash } from './ui/urlstate.js';
+import { parseHash, parseLevel, formatHash, parseTaskHash, formatTaskHash, taskNo } from './ui/urlstate.js';
 import { startTaskMode } from './ui/apptask.js';
 import { TASKS, TASK_ORDER } from '../scenarios/ulohy.js';
 import { createLevel1 } from './ui/app1.js';
@@ -27,11 +27,11 @@ function savePref(key, value) {
   try { localStorage.setItem(key, value); } catch { /* soukromé okno: nevadí */ }
 }
 
-// Menu „Úlohy“ v záhlaví (rozh. 69): modelové situace v pořadí pro hodinu, odkaz #uloha=N.
+// Menu „Úlohy“ v záhlaví (rozh. 69): modelové situace v pořadí pro hodinu, odkaz #uloha=N (N = pořadí v menu, rozh. 74).
 function fillTaskMenu(current) {
   const list = document.getElementById('tmenu-list');
   if (!list) return;
-  list.innerHTML = TASK_ORDER.map((id) => `<li><a href="${formatTaskHash(id)}"${id === current ? ' aria-current="page"' : ''}><b>${id}</b> ${esc(TASKS[id].title)}</a></li>`).join('');
+  list.innerHTML = TASK_ORDER.map((id) => `<li><a href="${formatTaskHash(id)}"${id === current ? ' aria-current="page"' : ''}><b>${taskNo(id)}</b> ${esc(TASKS[id].title)}</a></li>`).join('');
 }
 
 // Úlohy jsou skryté (rozh. 70): menu se ukáže jen po odkazu od učitele (#uloha=N nebo #ulohy)

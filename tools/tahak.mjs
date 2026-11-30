@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { COMMANDS } from '../js/cli/commands.js';
 import { LEVELS } from '../js/levels.js';
 import { TASKS, TASK_ORDER } from '../scenarios/ulohy.js';
+import { taskNo } from '../js/ui/urlstate.js';
 
 const WHERE = { PC: 'PC (Windows)', switch: 'switch (IOS)', router: 'router (IOS)', server: 'server (Linux)' };
 const cell = (s) => String(s).replace(/\|/g, '\\|');
@@ -41,12 +42,12 @@ export function tahakMarkdown() {
   out.push('', '## Modelové situace (úlohy)', '',
     'Student sám nastaví počítač nebo najde a opraví chybu v hotové síti úrovně 4; simulátor vyhodnotí',
     '„funguje / nefunguje a proč“. Příkazy označené „úlohy“ mění stav jen v úlohách.',
-    'Pořadí pro hodinu: 4, 1, 5, 7, 10; doma 11, 3, 13. U úlohy 13 dá `&seed=N` každému stejnou (nebo jinou) chybu.',
+    'V hodině úlohy 1–5, doma 6–8. U úlohy 8 dá `&seed=N` každému stejnou (nebo jinou) chybu.',
     'Na běžné stránce simulátoru jsou úlohy skryté. Zpřístupní je odkaz https://mkgymji.github.io/tcpipsim/#ulohy (menu všech úloh) nebo odkaz na konkrétní úlohu níže; menu pak zůstane v té záložce prohlížeče.', '',
     '| Úloha | Odkaz | Co trénuje |', '| --- | --- | --- |');
   for (const id of TASK_ORDER) {
     const t = TASKS[id];
-    out.push(`| ${id} ${cell(t.title)} | https://mkgymji.github.io/tcpipsim/#uloha=${id}${t.seeded ? '&seed=1' : ''} | ${cell(t.short)} |`);
+    out.push(`| ${taskNo(id)} ${cell(t.title)} | https://mkgymji.github.io/tcpipsim/#uloha=${taskNo(id)}${t.seeded ? '&seed=1' : ''} | ${cell(t.short)} |`);
   }
   out.push('', '### Postup, když síť nejde (od L1 nahoru)', '', '| Vrstva | Otázka | Příkaz | Dobrý výsledek |', '| --- | --- | --- | --- |');
   for (const [l, q, cmd, okv] of TASKS[13].checklist) out.push(`| ${l} | ${cell(q)} | ${cell(cmd)} | ${cell(okv)} |`);

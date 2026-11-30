@@ -2,6 +2,7 @@
 // zadání a vyhodnocení, nápovědy, zachycené rámce pro rentgen, dialog „Vlastnosti protokolu IPv4“
 // a nastavení tiskárny. Funkce vracejí HTML jako text (testují se v Node), stav si nedrží.
 import { esc, simplChip } from './render.js';
+import { taskNo } from './urlstate.js';
 import { maskString } from '../core/addr.js';
 
 // **tučně** a `kód` v textech úloh (rozh. 67); vše ostatní se escapuje.
@@ -69,7 +70,7 @@ export function linkName(m, l) {
 export function taskCardHtml(def, { seed = null, result = null, layerGuess = '' } = {}) {
   const layers = def.layers ? `<label class="tlayer">Chyba byla na vrstvě:
     <select id="t-layer"><option value="">vyber…</option>${def.layers.map(([v, t]) => `<option value="${esc(v)}"${v === layerGuess ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>` : '';
-  return `<div class="thead"><span class="tno">Úloha ${def.id}</span><h2>${esc(def.title)}</h2><span class="tkind">${KIND[def.kind]}</span></div>
+  return `<div class="thead"><span class="tno">Úloha ${taskNo(def.id)}</span><h2>${esc(def.title)}</h2><span class="tkind">${KIND[def.kind]}</span></div>
     <ul class="tstory">${def.story.map((s) => `<li>${md(s)}</li>`).join('')}</ul>
     <p class="tgoal"><b>Cíl:</b> ${md(def.goal)}</p>
     ${def.seeded ? `<p class="tseed small">Zadání číslo <b>${esc(seed)}</b> (seed v adrese: stejné číslo = stejná chyba).</p>` : ''}

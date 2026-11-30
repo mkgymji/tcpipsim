@@ -10,7 +10,7 @@ import { termLinesHtml, termTitle } from './render2.js';
 import { xrayHtml3 } from './render3.js';
 import { esc } from './render.js';
 import { taskTopologyHtml, taskCardHtml, hintsHtml, framesHtml, frameSummary, ipv4DialogHtml, printerDialogHtml, dialogMsgHtml, md } from './rendertask.js';
-import { formatTaskHash } from './urlstate.js';
+import { formatTaskHash, taskNo } from './urlstate.js';
 
 const $ = (id) => document.getElementById(id);
 const ACTIONS = {
@@ -22,8 +22,8 @@ const ACTIONS = {
 
 /** Úvodní seznam úloh (neznámé číslo v adrese). */
 function taskListHtml() {
-  return `<div class="card tcard"><h2>Modelové situace</h2><p>Vyber úlohu (pořadí pro hodinu: 4, 1, 5, 7, 10; doma 11, 3, 13):</p>
-    <ol class="tlist">${TASK_ORDER.map((id) => `<li><a href="${formatTaskHash(id)}">Úloha ${id}: ${esc(TASKS[id].title)}</a></li>`).join('')}</ol></div>`;
+  return `<div class="card tcard"><h2>Modelové situace</h2><p>Vyber úlohu (v hodině 1–5, doma 6–8):</p>
+    <ol class="tlist">${TASK_ORDER.map((id) => `<li><a href="${formatTaskHash(id)}">${esc(TASKS[id].title)}</a></li>`).join('')}</ol></div>`;
 }
 
 export function startTaskMode({ id, seed }) {
@@ -41,8 +41,8 @@ export function startTaskMode({ id, seed }) {
     seed = 1 + Math.floor(Math.random() * 999);
     history.replaceState(null, '', formatTaskHash(id, seed));
   }
-  document.title = `Úloha ${id} ${def.title} · TCP/IP výukový simulátor`;
-  $('level-title').textContent = `Úloha ${id}: ${def.title}`;
+  document.title = `Úloha ${taskNo(id)} ${def.title} · TCP/IP výukový simulátor`;
+  $('level-title').textContent = `Úloha ${taskNo(id)}: ${def.title}`;
   main.innerHTML = `<section class="tleft" aria-label="Síť">
       <div class="card ttopo" id="ttopo" aria-label="Topologie"></div>
       <section class="termwin" id="termwin" aria-label="Terminál"></section>

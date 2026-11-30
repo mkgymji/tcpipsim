@@ -59,7 +59,10 @@ test('rámce: souhrn ARP a prázdný stav', () => {
 });
 
 test('adresa úlohy #uloha=N&seed=S', () => {
-  assert.deepEqual(parseTaskHash('#uloha=13&seed=7'), { id: 13, seed: 7 });
+  // číslo v adrese = pořadí v menu (rozh. 74): 1 = situace 4, 8 = situace 13
+  assert.deepEqual(parseTaskHash('#uloha=8&seed=7'), { id: 13, seed: 7 });
+  assert.deepEqual(parseTaskHash('#uloha=99'), { id: null, seed: null });
   assert.equal(parseTaskHash('#u=4&k=3'), null);
-  assert.equal(formatTaskHash(4), '#uloha=4');
+  assert.equal(formatTaskHash(4), '#uloha=1');
+  assert.equal(formatTaskHash(13, 7), '#uloha=8&seed=7');
 });
