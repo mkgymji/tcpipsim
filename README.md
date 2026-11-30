@@ -23,6 +23,12 @@ maturita z IVT – okruh Počítačové sítě).
 Odkaz na konkrétní krok: `#u=<úroveň>&k=<krok>&m=osi|tcpip`, např.
 https://mkgymji.github.io/tcpipsim/#u=3&k=12
 
+## Co simulátor zjednodušuje
+
+Simulátor je věrný v tom, na čem záleží (formáty hlaviček, pořadí zpráv, rozhodování switche a routeru), ale některé detaily vynechává. Na drátě nekreslí preambuli a bity ukazuje bajt po bajtu, jak se zapisují (síťová karta je vysílá v jiném pořadí). Zdrojové porty a počáteční čísla TCP (ISN) volí pevně místo náhodně, aby šel stejný průběh zopakovat. Časy jsou orientační. IPv6 vynechává. Kontrolní součty (FCS, checksum) jen naznačuje. Výpisy příkazů Windows, Cisco IOS a Linuxu napodobuje a zkracuje.
+Kde by zjednodušení mohlo splést (například předvyplněná ARP tabulka v úrovni 2), je u kroku malý
+rozbalovací čip „≈ zjednodušeno“. Stejný text ukáže uvítací okno simulátoru (odkaz „O simulátoru“ v patičce).
+
 ## Technika
 
 Čisté HTML, CSS a JavaScript (ES moduly), bez build kroku a bez cizích knihoven.

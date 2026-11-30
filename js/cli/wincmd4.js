@@ -55,7 +55,7 @@ export function formatCurl(url, verbose, r) {
   if (res.kind === 'no_route' || res.kind === 'link_down') {
     return { lines: [`curl: (7) Failed to connect to ${host} port ${port} after 0 ms: Couldn't connect to server`, ''], note: 'Paket neměl kudy odejít (žádná cesta).' };
   }
-  if (res.kind !== 'response') return { lines: [`curl: (28) Failed to connect to ${host} port ${port} after 21000 ms: Timed out`, ''], note: 'Odpověď nepřišla. Simulátor zkracuje čekání; skutečný curl čeká déle.' };
+  if (res.kind !== 'response') return { lines: [`curl: (28) Failed to connect to ${host} port ${port} after 21000 ms: Timed out`, ''], note: 'Odpověď nepřišla.' };
   const text = res.text ?? '';
   const [head, body = ''] = text.split('\r\n\r\n');
   if (verbose) {
@@ -66,7 +66,7 @@ export function formatCurl(url, verbose, r) {
   out.push(...body.replace(/\n$/, '').split('\n'));
   if (verbose) out.push(`* Connection #0 to host ${host} left intact`);
   out.push('');
-  return { lines: out, note: `${verbose ? '> = co curl poslal, < = co přišlo. ' : ''}V PowerShellu piš curl.exe (curl je tam jiný příkaz). Simulátor zjednodušuje: verze curl je pevná 8.9.1.` };
+  return { lines: out, note: verbose ? '> = co curl poslal, < = co přišlo.' : 'V PowerShellu piš curl.exe (curl je tam jiný příkaz).' };
 }
 
 // Vrací výsledek, nebo null (příkaz patří nižší úrovni).
@@ -74,26 +74,26 @@ export function winExec4(node, cmd, lc, opts) {
   const parts = cmd.split(' ');
   const word = parts[0].toLowerCase();
   if (lc === 'netstat -an' || lc === 'netstat -a -n' || lc === 'netstat -na') {
-    return { lines: netstatLines(node), note: 'Simulátor zjednodušuje: jen sockety simulovaných aplikací; skutečný Windows jich ukáže desítky. Spojení DNS (UDP) je vidět jen během dotazu.' };
+    return { lines: netstatLines(node), note: 'Spojení DNS (UDP) je vidět jen během dotazu.' };
   }
   if (word === 'netstat' && !/^netstat -(nr|rn|r)$/.test(lc)) {
-    return { lines: [''], note: 'Simulátor umí netstat -an (a netstat -nr). Přepínače -p tcp a -o (PID) vyzkoušej na školním PC.' };
+    return { lines: [''], note: 'Tady funguje netstat -an a netstat -nr.' };
   }
   if (word === 'nslookup') {
     const name = parts[1];
-    if (!name) return { lines: ['Default Server:  UnKnown', `Address:  ${node.dns_servers?.[0] ?? ''}`, '', '> '], note: 'Interaktivní režim nslookup simulátor nemá; zadej nslookup jméno.' };
+    if (!name) return { lines: ['Default Server:  UnKnown', `Address:  ${node.dns_servers?.[0] ?? ''}`, '', '> '], note: 'Zadej nslookup jméno (interaktivní režim tu není).' };
     const r = opts.sim?.('nslookup', { name });
     if (!r) return { lines: [''], note: 'Simulace pro tento příkaz tu není k dispozici.' };
     return { lines: formatNslookup(name, node.dns_servers?.[0] ?? '?', r),
       note: r.timeouts ? 'UDP dotaz nic nepotvrzuje: zopakoval ho až nslookup (aplikace) po 2 s.'
-        : 'nslookup se ptá DNS serveru přímo (cache nepoužívá). Server UnKnown: SRV1 nemá reverzní záznam pro svou adresu.' };
+        : 'Server UnKnown = SRV1 nemá reverzní záznam pro svou adresu (nslookup se ptá serveru přímo, bez cache).' };
   }
   if (word === 'curl' || word === 'curl.exe') {
     const verbose = parts.includes('-v');
     const url = parts.slice(1).find((x) => !x.startsWith('-'));
     if (!url) return { lines: ["curl: try 'curl --help' for more information", ''] };
     const m = /^(?:http:\/\/)?([^/:]+)(?::(\d+))?(\/.*)?$/i.exec(url);
-    if (!m || /^https:/i.test(url)) return { lines: [''], note: 'Simulátor umí jen http:// (HTTPS a TLS jsou mimo rozsah).' };
+    if (!m || /^https:/i.test(url)) return { lines: [''], note: 'Tady funguje jen http:// (HTTPS a TLS jsou mimo rozsah).' };
     const r = opts.sim?.('curl', { host: m[1], port: Number(m[2] ?? 80), path: m[3] ?? '/' });
     if (!r) return { lines: [''], note: 'Simulace pro tento příkaz tu není k dispozici.' };
     return formatCurl(url, verbose, r);

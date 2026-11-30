@@ -401,7 +401,14 @@ texty kroků + otázky. Texty píše didaktik do `scenarios/*.md`, data jsou v `
   Test hlídá, že data jdou beze ztráty převést na JSON (pro sdílení odkazem a soubor).
 - Krok scénáře: `{ num, part?, match, title, text, note?: {osi, tcpip}, hint?, simplifies?, showMapping? }`.
   `num` je číslo kroku ve scénáři (čítač „Krok n z N“), `part: [i, n]` dílčí krok (úroveň 1: 8a–8c),
-  `note` doplňující věta jen v daném režimu přepínače, `simplifies` text za „Simulátor zjednodušuje:“.
+  `note` doplňující věta jen v daném režimu přepínače, `simplifies` text rozbalovacího čipu „≈ zjednodušeno“.
+- **Čip „≈ zjednodušeno“ (rozh. 73c):** `simplifies` vyplň jen tam, kde by bez upozornění vznikla
+  miskoncepce (předvyplněná ARP tabulka, plné tabulky v úrovni 4, jedna sonda tracertu místo tří,
+  router zná jen připojené sítě). Obecná zjednodušení (preambule, pořadí bitů, porty a ISN, časy,
+  IPv6, kontrolní součty, napodobené výstupy příkazů) patří do uvítacího okna a README, ne do kroků.
+  Vykresluje ho `simplChip(text)` z `js/ui/render.js` (`<details>`, rozbalí klik i Enter); lze ho
+  použít i v jiných panelech (úlohy). Terminál (`js/cli/*`) poznámky o věrnosti simulace nemá:
+  `note` = jedna věcná věta, co výstup znamená.
 - `actions` a `initial_state` mají stejný tvar jako ve vektorech (`time` v sekundách, převádí
   se na µs). `steps[].match` váže text vysvětlivky na záznam trace (ne na číslo kroku), takže
   text sedí i po změně časování.

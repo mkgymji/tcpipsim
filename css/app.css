@@ -1135,7 +1135,6 @@ body.taskmode main { grid-template-columns: minmax(0, 1fr) var(--aside-w); }
 .tnet.n2 span { right: auto; left: 8px; }
 .tlines { position: absolute; inset: 0; width: 100%; height: 100%; }
 .tlines .tw { stroke: var(--ink); stroke-width: 5; vector-effect: non-scaling-stroke; stroke-linecap: round; }
-.tlines .tw.off { stroke: #B3301A; stroke-dasharray: 8 6; }
 .tnode { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; z-index: 2; }
 .tdev { display: flex; flex-direction: column; align-items: center; gap: 0; background: var(--panel); border: 3px solid var(--line); border-radius: 10px; padding: 3px 8px; cursor: pointer; min-width: 92px; }
 .tdev svg { width: 40px; height: 34px; }
@@ -1147,9 +1146,18 @@ body.taskmode main { grid-template-columns: minmax(0, 1fr) var(--aside-w); }
 .tacts { position: absolute; left: 10px; right: 10px; bottom: 4px; height: 36px; display: flex; gap: 8px; align-items: center; font-size: 16px; }
 .tacts.muted { color: var(--muted); font-size: 15px; }
 .tacts .btn { height: 34px; font-size: 15px; padding: 0 10px; border-width: 2px; }
-.tcable { position: absolute; transform: translate(-50%, -50%); z-index: 1; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--ink); background: var(--panel); cursor: pointer; padding: 0; font-size: 13px; font-weight: 700; }
-.tcable:hover { background: #E4E6E9; }
-.tcable.off { width: auto; height: 28px; border-radius: 8px; padding: 0 8px; border-color: #B3301A; color: #B3301A; background: #FBEAE7; }
+/* spoj (rozh. 72): konektor = kolečko, karta stavu po kliku, vlaječka u prozkoumaného rozpojeného spoje */
+.tconn { position: absolute; width: 0; height: 0; z-index: 1; }
+.tconn.open { z-index: 3; }
+.tcable { position: absolute; left: -12px; top: -12px; width: 24px; height: 24px; border-radius: 50%; border: 3px solid var(--ink); background: var(--panel); cursor: pointer; padding: 0; }
+.tcable:hover, .tcable[aria-expanded="true"] { background: #E4E6E9; box-shadow: 0 0 0 3px var(--panel), 0 0 0 5px var(--ink); }
+.tcable:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.tflag { position: absolute; left: 14px; top: -34px; white-space: nowrap; font-size: 14px; font-weight: 700; color: #fff; background: #B3301A; border-radius: 4px 4px 4px 0; padding: 1px 7px; pointer-events: none; }
+.tflag::after { content: ""; position: absolute; left: 0; top: 100%; width: 2px; height: 16px; background: #B3301A; }
+.tlinkcard { position: absolute; left: 18px; top: 14px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; min-width: 190px; padding: 8px 10px; background: var(--panel); border: 2px solid var(--ink); border-radius: 8px; box-shadow: 0 4px 14px rgba(0, 0, 0, .18); font-size: 15px; white-space: nowrap; }
+.tlinkcard b.on { color: #1B6E3A; }
+.tlinkcard b.off { color: #B3301A; }
+.tlinkcard .btn { height: 32px; font-size: 15px; padding: 0 10px; border-width: 2px; }
 
 .tcard h2 { margin: 0; font-size: 20px; }
 .thead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
@@ -1210,3 +1218,20 @@ body.taskmode main { grid-template-columns: minmax(0, 1fr) var(--aside-w); }
 .tlist small { color: var(--muted); }
 .dlg-ipv4 p.small { font-size: 15px; margin: 2px 0; }
 .dlg-ipv4 .muted { color: var(--muted); }
+
+/* čip „≈ zjednodušeno“ (rozh. 73c): rozbalí klik i Enter (details/summary) */
+.simpl-chip { margin: 6px 0 0; font-size: 15px; color: var(--muted); }
+.simpl-chip summary, .simpl-chip-demo { display: inline-block; cursor: pointer; list-style: none; border: 1.5px solid var(--line); border-radius: 999px; padding: 0 9px; font-size: 14px; line-height: 1.6; color: var(--muted); background: var(--panel); }
+.simpl-chip summary::-webkit-details-marker { display: none; }
+.simpl-chip summary:hover { border-color: var(--ink); color: var(--ink); }
+.simpl-chip[open] summary { border-color: var(--ink); color: var(--ink); }
+.simpl-chip p, .explain .simpl-chip p { margin: 4px 0 0; font-size: 15px; line-height: 1.35; color: var(--ink); }
+.explain.tip .simpl-chip, .explain.tip .simpl-chip p { color: #3A3200; }
+.simpl-chip-demo { cursor: default; }
+
+/* uvítací okno (rozh. 73a) */
+#welcome { max-width: 680px; }
+#welcome h2 { margin: 0 0 8px; }
+#welcome h3 { margin: 14px 0 4px; font-size: 18px; }
+#welcome p { margin: 0 0 8px; font-size: 16px; line-height: 1.45; }
+#welcome .w-btns { margin: 14px 0 0; text-align: right; }

@@ -1,5 +1,8 @@
 # Scénář úrovně 4: Transport a aplikace
 
+> Rozhodnutí 73c: poznámky „Simulátor zjednodušuje“ v tomto textu jsou podklad. V aplikaci zůstávají jen jako
+> rozbalovací čip „≈ zjednodušeno“ u kroků 0, 7, 11, 12, 15; ostatní pokrývá uvítací okno „O simulátoru“, terminál je nemá.
+
 Text pro implementaci. Stav: sjednoceno (rozhodnutí 60); čísla (porty, ISN, délky, ack) převzata z jádra a vektorů projektanta, implementace `scenarios/uroven4-transport.js`. Platí `docs/rozhodnuti.md`
 (hlavně 5, 31, 37, 38, 49–59) a `docs/spec/` (budoucí `tcp.md`, `udp.md`, `dns.md`, `http.md`). Texty v uvozovkách jsou
 texty simulátoru (oslovení „ty“). Terminál vypisuje anglicky (rozh. 10). Číslování kroků je návrhové.

@@ -1,5 +1,8 @@
 # Scénář úrovně 1: Obálky (zapouzdření)
 
+> Rozhodnutí 73c: poznámky „Simulátor zjednodušuje“ v tomto textu jsou podklad. V aplikaci zůstávají jen jako
+> rozbalovací čip „≈ zjednodušeno“ u kroků 1, 2; ostatní pokrývá uvítací okno „O simulátoru“, terminál je nemá.
+
 Text pro implementaci. Stav: návrh učitele (iterace 1), texty kroků upravené po kontrole
 úrovně 1 (rozhodnuti.md body 17–22). Platné znění je v `uroven1-zapouzdreni.js`; texty závislé
 na režimu přepínače mají tvar `{ osi, tcpip }`. Barvy a vzhled upřesní kreativec;

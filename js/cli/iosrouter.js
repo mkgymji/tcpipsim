@@ -112,7 +112,7 @@ export function routerExec(node, line, opts = {}) {
   const cmd = line.trim();
   if (cmd === '') return { lines: [] };
   if (cmd === '?') {
-    return { lines: helpLines('router', opts.level), note: 'Nápověda simulátoru (zkrácená).' };
+    return { lines: helpLines('router', opts.level), };
   }
   const p = parse(cmd);
   const caret = (at) => ({ lines: [`${' '.repeat(prompt.length + at)}^`, "% Invalid input detected at '^' marker.", ''] });
@@ -123,23 +123,23 @@ export function routerExec(node, line, opts = {}) {
   if (w === 'enable') return { lines: [], mode: 'priv' };
   if (w === 'disable') return { lines: [], mode: 'user' };
   if (w === 'exit' || w === 'end' || w === 'logout') {
-    return mode === 'priv' && w !== 'end' ? { lines: [], mode: 'user', note: 'Na skutečném routeru exit ukončí připojení; do R1> se vrátíš příkazem disable. Simulátor konzoli nechá otevřenou.' }
-      : { lines: [], note: 'V simulátoru konzole zůstává otevřená; zavřeš ji tlačítkem Zavřít nebo Esc.' };
+    return mode === 'priv' && w !== 'end' ? { lines: [], mode: 'user', note: 'Zpět do R1> se dostaneš příkazem disable.' }
+      : { lines: [], note: 'Konzoli zavřeš tlačítkem Zavřít nebo Esc.' };
   }
   if (w === 'show ip route' || w === 'show ip route connected' || w === 'show ip route static') {
     const filter = p.words[3] === 'connected' ? ['connected', 'local'] : p.words[3] === 'static' ? ['static', 'default'] : null;
     return { lines: showIpRoute(node, { filter, highlight: opts.highlight }),
       note: opts.highlight ? `Podbarvený řádek ${opts.highlight} právě vybral router pro paket (nejdelší shoda prefixu).` : 'C = přímo připojená síť, L = adresa rozhraní routeru samotného (/32).' };
   }
-  if (w === 'show ip interface brief') return { lines: showIpIntBrief(node), note: 'Simulátor zjednodušuje: skutečný router má víc rozhraní; tady jsou jen zapojená.' };
+  if (w === 'show ip interface brief') return { lines: showIpIntBrief(node) };
   if (w === 'show ip arp' || w === 'show arp') {
-    return { lines: showIpArp(node), note: 'Řádky se stářím „-“ jsou adresy rozhraní routeru samotného. MAC Cisco píše s tečkami.' };
+    return { lines: showIpArp(node), note: 'Stáří „-“ = adresa rozhraní routeru samotného (MAC píše Cisco s tečkami).' };
   }
   if (w === 'show running-config' || w === 'show version') return { lines: [], note: 'Tento výpis přijde v úrovni 5.' };
   if (w === 'show') return { lines: ['% Type "show ?" for a list of subcommands', ''] };
   if (w.startsWith('show')) return { lines: ['% Incomplete command.', ''] };
   if (w === 'traceroute') {
-    return { lines: [], note: 'traceroute z routeru v této úrovni nejde, použij tracert na PC. (Cisco posílá UDP sondy, ne ICMP jako Windows; to přijde později.)' };
+    return { lines: [], note: 'traceroute z routeru v této úrovni nejde, použij tracert na PC.' };
   }
   if (w === 'ping') {
     const target = p.arg?.split(' ')[0];
@@ -149,12 +149,12 @@ export function routerExec(node, line, opts = {}) {
     if (!run) return { lines: [''] };
     // poznámka o „.!!!!“ jen tehdy, když router opravdu čekal na ARP
     const arped = run.records?.some((r) => r.kind === 'arp_queue' && r.node === node.id);
-    return { lines: iosPing(target, run), note: arped ? 'Skutečný Cisco router při čekání na ARP první paket zahodí (v Packet Traceru uvidíš „.!!!!“); simulátor ho drží ve frontě.' : undefined };
+    return { lines: iosPing(target, run), };
   }
-  if (w.startsWith('configure')) return { lines: [], note: 'Konfigurace routeru přijde v úrovni 5. Teď si router jen prohlížíš (show).' };
+  if (w.startsWith('configure')) return { lines: [], note: 'Konfigurace routeru přijde v úrovni 5, teď si router jen prohlížíš (show).' };
   if (w === 'clear arp-cache') {
     opts.arpClear?.();
-    return { lines: [], note: 'Simulátor: tabulka se vymaže jen pro tvé další příkazy v konzoli v tomto kroku; animace jde dál podle scénáře.' };
+    return { lines: [], note: 'Tabulka se vymaže jen pro tvé další příkazy v konzoli v tomto kroku, animace jde dál podle scénáře.' };
   }
   return { lines: ['% Incomplete command.', ''] };
 }

@@ -4,6 +4,10 @@
 <!-- Spouští tests/run_all.sh (headless Chromium, --dump-dom). Načte simulátor v iframe,
      projde ovládání a výsledek zapíše do #result (data-result="OK" | "FAIL"). -->
 <pre id="result" data-result="RUNNING">běží</pre>
+<script>
+// uvítací okno (rozh. 73a) nesmí test blokovat: „už viděno“ před načtením simulátoru
+try { localStorage.setItem('tcpipsim.welcome', '1'); } catch { /* bez úložiště */ }
+</script>
 <iframe id="f" src="../../index.html#k=8b&m=tcpip" width="1280" height="720"></iframe>
 <script>
 const log = [];
@@ -509,9 +513,12 @@ f.onload = async () => {
     await waitT; await wait(400);
     dt = f.contentDocument; wt = f.contentWindow;
     qt = (s) => dt.querySelector(s);
-    check(qt('[data-cable="L1"].off'), 'úloha 1: kabel Alice vytažený');
+    check(qt('[data-cable="L1"]') && !qt('.tflag') && !/rozpojeno|vytažený/.test(qt('#ttopo').textContent), 'rozh. 72: rozpojený kabel bez cedulky');
     qt('[data-cable="L1"]').click();
-    check(!qt('[data-cable="L1"].off'), 'úloha 1: klik kabel zapojí');
+    check(/Spoj Alice – SW1 Fa0\/1/.test(qt('.tlinkcard')?.textContent ?? '') && /rozpojeno/.test(qt('.tlinkcard').textContent), 'úloha 1: klik na konektor ukáže kartu „Spoj Alice – SW1 Fa0/1: rozpojeno“');
+    check(qt('.tflag') && dt.activeElement?.dataset?.cable === 'L1', 'úloha 1: po kliku vlaječka „rozpojeno“, fokus zůstal na konektoru');
+    qt('[data-linktoggle="L1"]').click();
+    check(/spojeno/.test(qt('.tlinkcard')?.textContent ?? '') && !/rozpojeno/.test(qt('.tlinkcard').textContent) && !qt('.tflag'), 'úloha 1: Zapojit spoj zapojí, vlaječka zmizí');
     qt('#t-check').click();
     check(qt('.tres.ok'), 'úloha 1: po zapojení funguje');
     waitT = loaded();
@@ -523,6 +530,24 @@ f.onload = async () => {
     qt('#t-check').click();
     check(qt('.tres.fail'), 'úloha 13 seed 1: nefunguje');
     check(!dt.documentElement.dataset.errors, `úlohy bez chyb (${dt.documentElement.dataset.lastError ?? ''})`);
+    // uvítací okno (rozh. 73a): jen při první návštěvě, pak ne; znovu z odkazu „O simulátoru“
+    wt.localStorage.removeItem('tcpipsim.welcome');
+    waitT = loaded(); wt.location.hash = '#u=2';   // z režimu úloh hashchange stránku načte znovu
+    await waitT; await wait(400);
+    dt = f.contentDocument; wt = f.contentWindow;
+    qt = (s) => dt.querySelector(s);
+    check(qt('#welcome')?.open && /zjednodušuje/.test(qt('#welcome').textContent), 'uvítací okno při první návštěvě');
+    qt('#w-ok').click(); await wait(50);
+    check(!qt('#welcome').open && wt.localStorage.getItem('tcpipsim.welcome') === '1', 'uvítací okno se zavře a je zapamatované');
+    waitT = loaded(); wt.location.reload();
+    await waitT; await wait(400);
+    dt = f.contentDocument; wt = f.contentWindow;
+    qt = (s) => dt.querySelector(s);
+    check(!qt('#welcome').open, 'uvítací okno podruhé ne');
+    qt('#btn-about').click();
+    check(qt('#welcome').open, 'odkaz „O simulátoru“ okno otevře');
+    qt('#w-ok').click();
+    check(!/Simulátor zjednodušuje/.test(qt('.explain')?.textContent ?? ''), 'krok bez textu „Simulátor zjednodušuje“');
   } catch (e) {
     check(false, `výjimka: ${e}`);
   }

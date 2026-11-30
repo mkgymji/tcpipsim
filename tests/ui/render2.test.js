@@ -117,7 +117,7 @@ test('rentgen: pořadí polí jako na drátě, délka v bitech, vybrané pole v 
   assert.match(x, /OUI/);
   assert.match(x, /<th title="délka pole v bitech">bity<\/th>/, 'rozhodnutí 33');
   assert.match(x, /Zdrojová MAC<\/b>.*?<td class="num">48<\/td>/s);
-  assert.match(x, /FCS je jen naznačené, nepočítá se/);
+  assert.match(x, /Bajty od cílové MAC po výplň, jako ve Wiresharku/);
   const ip = xrayHtml(at('3'), { tab: 'ipv4', sel: 'ip.version', tabs: presentTabs(at('3')) });
   assert.match(ip, /Verze<\/b>.*?<td class="num">4<\/td>/s, 'Verze = 4 bity, ne 1 bajt');
   assert.match(ip, /17 \(UDP\)/);
@@ -125,7 +125,7 @@ test('rentgen: pořadí polí jako na drátě, délka v bitech, vybrané pole v 
   const u = xrayHtml(at('2'), { tab: 'udp', sel: 'udp.sport', tabs: presentTabs(at('2')) });
   assert.deepEqual(presentTabs(at('2')), ['udp']);
   assert.match(u, /49152 \(dynamický port\)/);
-  assert.match(u, /Windows volí číslo náhodně z rozsahu 49152–65535/);
+  assert.match(u, /přidělí operační systém z dynamického rozsahu 49152–65535/);
   assert.match(u, /Rentgen: datagram L4 \(UDP\)/);
   assert.match(u, /u TCP segment/);
   assert.match(xrayHtml(at('1'), { tab: 'ethernet', sel: null, tabs: presentTabs(at('1')) }), /Obálky zatím nejsou/);
@@ -212,7 +212,7 @@ test('počet sedících tipů pro kontrolní otázky (beforeQuestions)', () => {
   assert.deepEqual([ok, n], [3, 4]);
 });
 
-test('shrnutí a terminál (bez zdvojené předpony „Simulátor:“)', () => {
+test('shrnutí a terminál (poznámka bez předpony „Simulátor:“, rozh. 73b)', () => {
   const s = summaryHtml('hub', at('9'));
   assert.match(s, /„Ahoj, Bobe!“<\/td><td>zdroj<\/td><td>✓ přijal<\/td><td>⊗ zahodil/);
   assert.match(s, /„Ahoj, Alice!“<\/td><td>✓ přijal<\/td><td>zdroj<\/td><td>⊗ zahodil/);
@@ -220,8 +220,7 @@ test('shrnutí a terminál (bez zdvojené předpony „Simulátor:“)', () => {
   assert.match(a, /síťová karta, switch/);
   assert.match(a, /transportní vrstva v OS předá aplikaci/);
   assert.equal(termLinesHtml([{ kind: 'cmd', prompt: 'SW1#', text: 'sh <x>' }]), '<div class="tl"><span class="prompt">SW1#</span>sh &lt;x&gt;</div>');
-  assert.equal(termLinesHtml([{ kind: 'note', text: 'Simulátor zjednodušuje: x' }]), '<div class="tl tnote">Simulátor zjednodušuje: x</div>');
-  assert.equal(termLinesHtml([{ kind: 'note', text: 'Hub nemá konzoli.' }]), '<div class="tl tnote">Simulátor: Hub nemá konzoli.</div>');
+  assert.equal(termLinesHtml([{ kind: 'note', text: 'Hub nemá konzoli.' }]), '<div class="tl tnote">Hub nemá konzoli.</div>');
 });
 
 test('studentovi se neukazuje „výtah“ ani „prostředník“ (rozhodnutí 37), UDP není segment (32)', () => {

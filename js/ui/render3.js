@@ -8,7 +8,7 @@ import { pduFields } from '../wire/fields.js';
 import { bitString } from '../wire/encode.js';
 import { ipToInt, prefixMask, macWindows } from '../core/addr.js';
 import { parsePrefix, routeMatches } from '../proto/ipv4.js';
-import { esc, badge, rowLabel } from './render.js';
+import { esc, badge, rowLabel, simplChip } from './render.js';
 import { macHtml, ipHtml } from './render2.js';
 import { chipsHtml } from './chips.js';
 import { shownMessage } from '../core/message.js';
@@ -433,7 +433,7 @@ export function explainHtml3(v, model, total, { predict, tips, evalLines = [], t
     out.push(`<p class="termhint"><button type="button" class="btn small" data-run="${esc(termHint.node)}" data-cmd="${esc(termHint.cmd)}">Spustit za mě</button>
       <code>${esc(termHint.cmd)}</code> <small>(${esc(termHint.label)})</small></p>`);
   }
-  if (s.simplifies) out.push(`<p class="simpl"><b>Simulátor zjednodušuje:</b> ${esc(textFor(s.simplifies, model))}</p>`);
+  if (s.simplifies) out.push(simplChip(textFor(s.simplifies, model)));
   const note = textFor(s.note, model);
   if (note) out.push(`<p class="note">${chipsHtml(note, esc)}</p>`);
   if (Array.isArray(s.hint)) {

@@ -87,7 +87,7 @@ Na běžné stránce simulátoru jsou úlohy skryté. Zpřístupní je odkaz htt
 
 | Vrstva | Otázka | Příkaz | Dobrý výsledek |
 | --- | --- | --- | --- |
-| L1 | Je kabel zapojený? | `ipconfig` (Media disconnected?), v obrázku kabel | IPv4 řádky jsou vidět |
+| L1 | Je kabel zapojený? | `ipconfig` (Media disconnected?), v obrázku klik na konektor kabelu | IPv4 řádky jsou vidět |
 | L3 | Má Alice správnou IP, masku, bránu, DNS? | `ipconfig /all` | IP v síti brány, brána vyplněná, DNS Servers |
 | L2/L3 | Dosáhnu na bránu? | `ping 192.168.1.1`, pak `arp -a` | odpovědi; v `arp -a` MAC brány |
 | L3 | Dosáhnu na server přes router? | `ping 192.168.2.10` (`tracert -d`) | TTL=63 |

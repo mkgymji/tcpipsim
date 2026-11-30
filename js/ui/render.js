@@ -169,6 +169,11 @@ export function stepTitle(step, modelId) {
   return textFor(step.title, modelId);
 }
 
+/** Rozbalovací čip „≈ zjednodušeno“ (rozh. 73c): jen u zjednodušení, bez kterých vznikne miskoncepce. */
+export function simplChip(text) {
+  return `<details class="simpl-chip"><summary title="Co simulátor v tomhle kroku zjednodušuje">≈ zjednodušeno</summary><p>${esc(text)}</p></details>`;
+}
+
 export function explainHtml(view, modelId, total) {
   const s = view.step;
   const parts = [`<div class="stepno">Krok ${stepLabel(s)} z ${total}${s.part ? ` (sundávání ${s.part[0]}/${s.part[1]})` : ''}</div>`,
@@ -176,7 +181,7 @@ export function explainHtml(view, modelId, total) {
   const note = textFor(s.note, modelId);
   if (note) parts.push(`<p class="note">${esc(note)}</p>`);
   if (s.hint) parts.push(`<p class="hint">${esc(textFor(s.hint, modelId))}</p>`);
-  if (s.simplifies) parts.push(`<p class="simpl"><b>Simulátor zjednodušuje:</b> ${esc(textFor(s.simplifies, modelId))}</p>`);
+  if (s.simplifies) parts.push(simplChip(textFor(s.simplifies, modelId)));
   return parts.join('');
 }
 

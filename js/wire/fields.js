@@ -53,7 +53,7 @@ export function frameFields(frame) {
       `${Array(padLen).fill('00').join(' ')} (${padLen} B)`, false,
       'Nuly, kterými se krátký rámec doplní na nejmenší povolenou délku 60 bajtů (bez kontrolního pole).')] : []),
     F('eth.fcs', padLen > 0 ? 6 : 5, 'Kontrola chyb (FCS)', 'Frame check sequence · eth.fcs', 32, b.length, 0, 'nepočítá se', false,
-      'Kontrolní číslo (CRC-32) spočítané z celého rámce; příjemce ho přepočítá a poškozený rámec zahodí. Simulátor ho nepočítá.'),
+      'Kontrolní číslo (CRC-32) spočítané z celého rámce; příjemce ho přepočítá a poškozený rámec zahodí.'),
   ] };
 
   const flags = b[20] >> 5, frag = u16(b, 20) & 0x1fff;
@@ -148,7 +148,7 @@ export function pduFields(top) {
       ...(padLen > 0 ? [F('eth.padding', 4, 'Výplň', 'Padding · eth.padding', padLen * 8, padOff, padLen, `${padLen} B nul`, false,
         'Nuly, kterými se krátký rámec doplní na nejmenší povolenou délku 60 bajtů (bez kontrolního pole).')] : []),
       F('eth.fcs', padLen > 0 ? 5 : 4, 'Kontrola chyb (FCS)', 'Frame check sequence · eth.fcs', 32, b.length, 0, 'nepočítá se', false,
-        'Kontrolní číslo (CRC-32) z celého rámce. Simulátor ho nepočítá.'),
+        'Kontrolní číslo (CRC-32) z celého rámce.'),
     ] });
     ip0 = 14;
     inner = top.payload;

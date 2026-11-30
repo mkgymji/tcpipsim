@@ -59,7 +59,8 @@ export function startTaskMode({ id, seed }) {
 
   let task = createTask(def, base, { seed: seed ?? 1 });
   const ui = { selected: 'PC1', layerGuess: '', result: null, cap: null, frame: null, xs: { tab: null, sel: null },
-    term: { node: 'PC1', log: {}, hist: {}, pos: -1, mode: {} }, focus: 'tcard' };
+    term: { node: 'PC1', log: {}, hist: {}, pos: -1, mode: {} }, focus: 'tcard',
+    openLink: null, inspected: new Set() };   // rozh. 72: karta spoje a spoje, na které student klikl
 
   // --- ohnisko (rozh. 56): jeden panel s rámečkem „Sleduj tady“, ostatní mírně ztlumené ---
   function setFocus(f) {
@@ -72,7 +73,8 @@ export function startTaskMode({ id, seed }) {
   function topoModel() {
     const topo = effTopo(task);
     return { nodes: topo.nodes.map((n) => ({ id: n.id, type: n.type, device: n.device, label: n.label ?? n.id, ip: n.interfaces?.[0]?.ip })),
-      links: topo.links.map((l) => ({ ...l, connected: l.connected !== false })), selected: ui.selected, actions: ACTIONS };
+      links: topo.links.map((l) => ({ ...l, connected: l.connected !== false })), selected: ui.selected, actions: ACTIONS,
+      openLink: ui.openLink, inspected: ui.inspected };
   }
   const renderTopo = () => { $('ttopo').innerHTML = taskTopologyHtml(topoModel()); };
   function renderCard() {
@@ -250,8 +252,9 @@ export function startTaskMode({ id, seed }) {
     const on = l.connected === false;
     applyFix(task, { kind: 'link', link: lid, connected: on });
     renderTopo();
+    $('ttopo').querySelector(`[data-linktoggle="${lid}"]`)?.focus();
     const ln = (nid) => task.topology.nodes.find((n) => n.id === nid)?.label ?? nid;
-    note(`Kabel ${ln(l.a.node)} – ${ln(l.b.node)} ${on ? 'zapojen' : 'odpojen'}.${on ? ' Simulátor zjednodušuje: po zapojení Windows znovu ověří adresu (ARP Probe), simulátor to nekreslí.' : ''}`);
+    note(`Kabel ${ln(l.a.node)} – ${ln(l.b.node)} ${on ? 'zapojen' : 'odpojen'}.`);
   }
   function check() {
     ui.layerGuess = $('t-layer')?.value ?? ui.layerGuess;
@@ -262,17 +265,26 @@ export function startTaskMode({ id, seed }) {
   }
   function reset() {
     task = createTask(def, base, { seed: task.seed });
-    Object.assign(ui, { result: null, cap: null, frame: null, layerGuess: '', selected: 'PC1' });
+    Object.assign(ui, { result: null, cap: null, frame: null, layerGuess: '', selected: 'PC1', openLink: null, inspected: new Set() });
     ui.term = { node: 'PC1', log: { PC1: [{ kind: 'note', text: 'Úloha obnovena: síť je zase ve stavu ze zadání.' }] }, hist: {}, pos: -1, mode: {} };
     renderAll();
     setFocus('tcard');
   }
   main.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-pick], [data-act], [data-cable], [data-hint], [data-frame], [data-xtab], [data-field], #t-check, #t-reset');
+    const t = e.target.closest('[data-pick], [data-act], [data-cable], [data-linktoggle], [data-hint], [data-frame], [data-xtab], [data-field], #t-check, #t-reset');
     if (!t) return;
     if (t.id === 't-check') return check();
     if (t.id === 't-reset') return reset();
-    if (t.dataset.cable) return toggleCable(t.dataset.cable);
+    if (t.dataset.linktoggle) return toggleCable(t.dataset.linktoggle);
+    if (t.dataset.cable) {   // klik na konektor: otevře / zavře kartu spoje
+      const id = t.dataset.cable;
+      ui.openLink = ui.openLink === id ? null : id;
+      ui.inspected.add(id);
+      renderTopo();
+      setFocus('ttopo');
+      $('ttopo').querySelector(`[data-cable="${id}"]`)?.focus();
+      return;
+    }
     if (t.dataset.pick) { ui.selected = ui.selected === t.dataset.pick ? null : t.dataset.pick; renderTopo(); setFocus('ttopo'); return; }
     if (t.dataset.act) {
       if (t.dataset.act === 'term') openTerm(t.dataset.node);
@@ -292,6 +304,10 @@ export function startTaskMode({ id, seed }) {
   main.addEventListener('keydown', (e) => { if (e.target.id === 'term-input') termKey(e); });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'F2') { $('term-input')?.focus(); e.preventDefault(); }
+    if (e.key === 'Escape' && ui.openLink && !document.querySelector('dialog[open]')) {   // zavře kartu spoje
+      const id = ui.openLink; ui.openLink = null; renderTopo();
+      $('ttopo').querySelector(`[data-cable="${id}"]`)?.focus();
+    }
   });
 
   function renderAll() { renderTopo(); renderCard(); renderHints(); renderInfo(); renderTerm(); }

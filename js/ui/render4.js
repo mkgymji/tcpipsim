@@ -124,7 +124,6 @@ export function compareCard4() {
 export function l4Card() {
   return `<div class="card3" data-target="l4" style="${cssVars(4)}"><h3>${badge(4, 'L4')} Transportní vrstva</h3>
     <p><b>a) spolehlivé doručení dat</b> (TCP; UDP ne): příjem se potvrzuje, ztracená data se pošlou znovu, velká data rozdělí na části a u příjemce je složí ve správném pořadí. <small>Potvrzování kroky 7–17, opakování 27–30.</small></p>
-    <p class="xnote">Simulátor zjednodušuje: dělení na části a skládání v pořadí se tu neukazuje (stránka se vejde do jednoho segmentu).</p>
     <p><b>b) doručení dat správné aplikaci</b> na cílovém uzlu (podle portu): multiplex / demultiplex. <small>Kroky 3, 4, 20, 22.</small></p>
     <p class="xnote">Kdo se stará: operační systém.</p></div>`;
 }

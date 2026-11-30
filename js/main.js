@@ -44,6 +44,19 @@ try { tasksOn = tasksOn || sessionStorage.getItem('tcpipsim.tasks') === '1'; } c
 document.getElementById('tmenu')?.toggleAttribute('hidden', !tasksOn);
 fillTaskMenu(taskHash?.id);
 if (taskHash) startTasks(taskHash); else startLevels();
+initWelcome();
+
+// Uvítací okno (rozh. 73a): jen při první návštěvě, znovu z odkazu „O simulátoru“ v patičce.
+// ?nowelcome v adrese ho potlačí (testy, projekce).
+function initWelcome() {
+  const d = document.getElementById('welcome');
+  if (!d) return;
+  document.getElementById('btn-about')?.addEventListener('click', (e) => { e.preventDefault(); if (!d.open) d.showModal(); });
+  if (loadPref('tcpipsim.welcome', '') !== '1' && !/[?&]nowelcome\b/.test(location.search)) {
+    d.showModal();
+    savePref('tcpipsim.welcome', '1');   // už při zobrazení: příště se neukáže, ani když ho student nezavře
+  }
+}
 
 // Režim úloh: jiná stránka než krokování úrovní (bez časové osy); přepnutí = nové načtení.
 function startTasks(th) {
@@ -307,7 +320,7 @@ function startLevels() {
   const NATIVE_SPACE = 'button, summary, a[href], input[type=checkbox]';
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if ($('questions').open) return;
+    if ($('questions').open || $('welcome')?.open) return;
     if (app.onKey?.(e)) return;
     if (e.target.matches?.('input[type=text], textarea')) return;
     const isRange = e.target === els.slider;

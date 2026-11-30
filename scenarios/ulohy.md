@@ -95,7 +95,7 @@ ve stejné síti? (Odpověď: bránu a DNS; stačí IP a maska. Navíc zprávu p
 **Nápovědy.**
 1. **Obecná:** Pomůže tahle chyba zkoumat adresy? Vrať se k tomu, na jaké vrstvě mohl problém vzniknout; projdi vrstvy zdola.
 2. **Směr:** Začni `ipconfig` na Alici. Co píše u síťového rozhraní místo IP adresy?
-3. **Skoro řešení:** Rozhraní hlásí `Media disconnected`. Podívej se v topologii na kabel mezi Alicí a přepínačem SW1 a zapoj ho.
+3. **Skoro řešení:** Rozhraní hlásí `Media disconnected`. V topologii klikni na kolečko (konektor) na kabelu mezi Alicí a přepínačem SW1: karta spoje ukáže stav a tlačítko Zapojit.
 
 **Co zkusit v terminálu.**
 1. `ipconfig` na Alici: vidíš `Media disconnected` (nebo prázdné nastavení)?

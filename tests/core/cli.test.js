@@ -34,7 +34,7 @@ test('arp -a: Alice zná Boba (dynamic), Cyril jen statické řádky (rozhodnut�
   const c = out('7', 'PC3', 'arp -a');
   assert.doesNotMatch(c, /dynamic/);
   assert.match(c, /255\.255\.255\.255 +ff-ff-ff-ff-ff-ff +static/);
-  assert.match(execute(at('7').nodes.PC3, 'arp -a').note, /^Simulátor: Cyril nemá žádný záznam typu dynamic, žádnou MAC si nezapamatoval\. Řádky static \(broadcast, multicast\) má Windows vždy/);
+  assert.match(execute(at('7').nodes.PC3, 'arp -a').note, /^Cyril nemá žádný záznam typu dynamic \(řádky static, broadcast a multicast, má Windows vždy\)/);
   assert.match(execute(at('4').nodes.PC1, 'arp -d').note, /úroveň 3/);
 });
 
@@ -72,7 +72,7 @@ test('IOS: neplatný port se stříškou, clear mac address-table je platný př
   for (const c of ['clear mac address-table', 'clear mac address-table dynamic', 'cl mac add']) {
     const x = execute(sw, c);
     assert.deepEqual(x.lines, [], c);
-    assert.match(x.note, /^Simulátor zjednodušuje: v úrovni 2 tabulku jen čteš/, c);
+    assert.match(x.note, /^V úrovni 2 tabulku jen čteš/, c);
   }
   assert.equal(plain(execute(sw, 'clear mac')).split('\n')[0], '% Incomplete command.');
 });

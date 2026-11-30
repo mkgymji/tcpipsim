@@ -1,5 +1,8 @@
 # Scénář úrovně 3: Směrování
 
+> Rozhodnutí 73c: poznámky „Simulátor zjednodušuje“ v tomto textu jsou podklad. V aplikaci zůstávají jen jako
+> rozbalovací čip „≈ zjednodušeno“ u kroků 2, 4, 9, 10, 14, 19; ostatní pokrývá uvítací okno „O simulátoru“, terminál je nemá.
+
 Text pro implementaci. Stav: návrh didaktika (iterace 3), čeká na sjednocení topologie a adres
 orchestrátorem a projektantem. Platí `docs/rozhodnuti.md` (hlavně 5, 13–16, 23–27, 31, 36–38) a
 `docs/spec/` (`arp.md`, `ipv4.md`, `icmp.md`, vektor `ping-router`). Texty v uvozovkách jsou texty

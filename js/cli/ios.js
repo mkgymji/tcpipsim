@@ -56,7 +56,7 @@ export function iosExec(node, line, opts = {}) {
   if (cmd === '') return { lines: [] };
   if (node.type === 'hub') return { lines: [], note: 'Hub nemá konzoli: nic si nepamatuje a nic nenastavuje.' };
   if (cmd === '?') {
-    return { lines: helpLines('switch', opts.level), note: 'Nápověda simulátoru (zkrácená).' };
+    return { lines: helpLines('switch', opts.level) };
   }
   const p = parse(cmd);
   if (p.ambiguous) return { lines: [`% Ambiguous command:  "${cmd}"`] };
@@ -64,16 +64,16 @@ export function iosExec(node, line, opts = {}) {
   if (p.incomplete) return { lines: ['% Incomplete command.', ''] };
   const w = p.words.join(' ');
   if (w === 'enable' || w === 'terminal') return { lines: [] };
-  if (w === 'exit') return { lines: [], note: 'V simulátoru konzole zůstává otevřená; zavřeš ji tlačítkem Zavřít nebo Esc.' };
+  if (w === 'exit') return { lines: [], note: 'Konzoli zavřeš tlačítkem Zavřít nebo Esc.' };
   if (w === 'show' || w === 'show mac' || w === 'clear' || w === 'clear mac') {
     return { lines: ['% Incomplete command.', ''] };
   }
   if (w.startsWith('clear mac address-table')) {
-    return { lines: [], note: 'Simulátor zjednodušuje: v úrovni 2 tabulku jen čteš; mazání přijde s interaktivní simulací.' };
+    return { lines: [], note: 'V úrovni 2 tabulku jen čteš.' };
   }
   if (w === 'show mac address-table aging-time') {
     return { lines: ['Global Aging Time:  300', 'Vlan    Aging Time', '----    ----------', ''],
-      note: 'Výchozí doba stárnutí je 300 s. Simulátor zjednodušuje: čas v simulátoru neběží jako ve skutečnosti.' };
+      note: 'Řádek, který se 300 s nepoužije, ze switche zmizí (stárnutí).' };
   }
   let filter = () => true;
   if (p.words.includes('interface')) {
@@ -85,6 +85,5 @@ export function iosExec(node, line, opts = {}) {
     }
     filter = (e) => e.port === port;
   }
-  const note = 'Skutečný switch vypíše navíc řádky s portem CPU, to jsou adresy, které patří switchi samotnému.';
-  return { lines: table(node, filter), note };
+  return { lines: table(node, filter) };
 }

@@ -1,5 +1,8 @@
 # Scénář úrovně 2: Adresy
 
+> Rozhodnutí 73c: poznámky „Simulátor zjednodušuje“ v tomto textu jsou podklad. V aplikaci zůstávají jen jako
+> rozbalovací čip „≈ zjednodušeno“ u kroků 4, 10; ostatní pokrývá uvítací okno „O simulátoru“, terminál je nemá.
+
 Text pro implementaci. Stav: implementováno v `uroven2-adresy.js` (iterace 2, po kontrole čtyř rolí).
 Platí `docs/rozhodnuti.md` (hlavně 8, 13–16, 23–37) a `docs/spec/ethernet.md`. Texty v uvozovkách jsou
 texty simulátoru (oslovení „ty“). Terminál vypisuje anglicky (rozhodnutí 10). Číslování kroků a texty

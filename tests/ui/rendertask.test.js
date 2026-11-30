@@ -11,12 +11,19 @@ test('md: tučně a kód, zbytek escapovaný', () => {
   assert.equal(md('**IP** a `ping` <b>'), '<b>IP</b> a <code>ping</code> &lt;b&gt;');
 });
 
-test('topologie úlohy 1: vytažený kabel L1 je tlačítko „vytažený“, Alice bez IP v plánu', () => {
+test('topologie úlohy 1 (rozh. 72): rozpojený kabel bez cedulky, stav až v kartě po kliku, pak vlaječka', () => {
   const topo = effTopo(createTask(TASKS[1], base));
-  const html = taskTopologyHtml({ nodes: topo.nodes.map((n) => ({ ...n, ip: n.interfaces?.[0]?.ip })), links: topo.links.map((l) => ({ ...l, connected: l.connected !== false })), selected: 'PC1',
-    actions: { PC1: [{ act: 'ipv4', text: 'Vlastnosti IPv4' }] } });
-  assert.match(html, /data-cable="L1"[^>]*>|class="tcable off" data-cable="L1"/);
-  assert.match(html, /tcable off" data-cable="L1"/);
+  const m = { nodes: topo.nodes.map((n) => ({ ...n, ip: n.interfaces?.[0]?.ip })), links: topo.links.map((l) => ({ ...l, connected: l.connected !== false })), selected: 'PC1',
+    actions: { PC1: [{ act: 'ipv4', text: 'Vlastnosti IPv4' }] } };
+  const html = taskTopologyHtml(m);
+  assert.match(html, /class="tcable" data-cable="L1" aria-expanded="false"/);
+  assert.doesNotMatch(html, /rozpojeno|vytažený|tw off/, 'kabel vypadá normálně');
+  const open = taskTopologyHtml({ ...m, openLink: 'L1', inspected: new Set(['L1']) });
+  assert.match(open, /Spoj Alice – SW1 Fa0\/1/);
+  assert.match(open, /Stav: <b class="off">rozpojeno<\/b>/);
+  assert.match(open, /data-linktoggle="L1">Zapojit</);
+  assert.match(open, /<span class="tflag">rozpojeno<\/span>/);
+  assert.equal((open.match(/class="tflag"/g) || []).length, 1, 'vlaječka jen u prozkoumaného rozpojeného spoje');
   assert.match(html, /data-act="ipv4"/);
   assert.doesNotMatch(html, /192\.168\.1\.10/);
 });

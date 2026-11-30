@@ -132,7 +132,6 @@ export default {
     { num: 12, match: { kind: 'encap', layer: 2, node: 'R1' }, title: 'Nový rámec, nové MAC; IP beze změny', expect: { from: 'PC1', to: 'PC2', proto: 'icmp', type: 8 }, evaluates: ['fields'],
       text: 'Router pro každý úsek vytvoří nový rámec: {{rentgen:eth.src|zdrojová MAC}} je jeho rozhraní, {{rentgen:eth.dst|cílová MAC}} je další zařízení na cestě.',
       note: 'MAC adresa platí jen v jedné síti, IP adresa v celé cestě. Proto se IP nemění a MAC ano.',
-      simplifies: 'Přepočet kontrolního součtu IP hlavičky je v rentgenu vidět, ale nevysvětluje se.',
       panel: 'compare', xray: { tab: 'ethernet', fields: ['eth.dst', 'eth.src'] } },
     { num: 13, match: { kind: 'phy.tx', node: 'R1' }, title: 'Bob přijme a odpoví', expect: { from: 'PC2', to: 'PC1', proto: 'icmp', type: 0 },
       text: 'Bob přijal Echo Request a odpovídá novým paketem. Bobův systém dává novým paketům {{rentgen:ip.ttl|TTL}} 128. Jaké TTL uvidí Alice?',
@@ -160,7 +159,6 @@ export default {
     { num: 17, match: { kind: 'ip_route', node: 'PC1' }, title: 'Přímé doručení',
       text: 'Alice se podívala do {{rentgen:PC1.route|směrovací tabulky}}. Pro Cyrila platí řádek 192.168.1.0/24 (cíl je u mě), pro Boba jen výchozí cesta 0.0.0.0/0 (přes bránu). Když pasují oba řádky, vyhraje delší prefix.',
       note: 'Výchozí cesta (0.0.0.0/0) znamená „všechno ostatní“. Alicina výchozí brána je tedy jen řádek v její směrovací tabulce.',
-      simplifies: 'Skutečný netstat -nr ve Windows vypíše navíc řádky pro loopback, multicast a broadcast. Rozhodování je stejné.',
       panel: 'tables', terminal: { node: 'PC1', cmd: 'netstat -nr' } },
     // ---------- Část C: TTL a tracert ----------
     { num: 18, part3: 'C', match: { kind: 'app.start', node: 'PC1', app: 'tracert' }, title: 'Tracert, první sonda',

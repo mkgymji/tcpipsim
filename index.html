@@ -7,7 +7,7 @@
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <meta name="description" content="Výukový simulátor sítě TCP/IP: zapouzdření zprávy ve vrstvách ISO/OSI a TCP/IP, adresy MAC, IP a porty, hub a switch, směrování přes router, ARP, ping a tracert, TCP, DNS a HTTP; modelové situace „síť nejde“.">
-  <link rel="stylesheet" href="css/app.css?v=72">
+  <link rel="stylesheet" href="css/app.css?v=73">
   <script>
     // Zachytí chyby ještě před načtením modulů; smoke test čte data-errors z DOM.
     (function () {
@@ -115,7 +115,7 @@
       <button type="button" class="btn tiny" id="btn-faster" aria-label="Rychleji">+</button>
     </div>
     <button type="button" class="btn small" id="btn-reset" title="Na začátek (Home)">Obnovit</button>
-    <p class="license">© 2026 Michal Kočer · kód <a href="https://github.com/mkgymji/tcpipsim/blob/main/LICENSE">MIT</a> · texty <a href="https://creativecommons.org/licenses/by/4.0/deed.cs">CC BY 4.0</a> · <a href="https://github.com/mkgymji/tcpipsim">zdrojový kód</a> · <a href="https://github.com/mkgymji/tcpipsim/blob/main/prirucka/tahak.md">Pro učitele</a></p>
+    <p class="license">© 2026 Michal Kočer · kód <a href="https://github.com/mkgymji/tcpipsim/blob/main/LICENSE">MIT</a> · texty <a href="https://creativecommons.org/licenses/by/4.0/deed.cs">CC BY 4.0</a> · <a href="https://github.com/mkgymji/tcpipsim">zdrojový kód</a> · <a href="https://github.com/mkgymji/tcpipsim/blob/main/prirucka/tahak.md">Pro učitele</a> · <a href="#" id="btn-about">O simulátoru</a></p>
   </footer>
 
   <dialog id="questions" aria-labelledby="q-title">
@@ -124,6 +124,16 @@
     <p id="q-tips" class="q-tips"></p>
   </dialog>
 
-  <script type="module" src="js/main.js?v=72" onerror="window.__tcpipsimModuleFailed()"></script>
+  <dialog id="welcome" aria-labelledby="w-title">
+    <form method="dialog">
+      <h2 id="w-title">O simulátoru</h2>
+      <p><b>TCP/IP výukový simulátor</b> ukazuje krok po kroku, co se děje se zprávou v síti: jak ji vrstvy balí do obálek (zapouzdření), jak se adresuje (MAC, IP adresa, port) a jak putuje přes switch a router. Krokuj šipkami nebo tlačítky Zpět / Vpřed, klikej na zařízení a kabely, v terminálu zkoušej příkazy jako na školním PC.</p>
+      <h3>Co simulátor zjednodušuje</h3>
+      <p>Simulátor je věrný v tom, na čem záleží (formáty hlaviček, pořadí zpráv, rozhodování switche a routeru), ale některé detaily vynechává. Na drátě nekreslí preambuli a bity ukazuje bajt po bajtu, jak se zapisují (síťová karta je vysílá v jiném pořadí). Zdrojové porty a počáteční čísla TCP (ISN) volí pevně místo náhodně, aby šel stejný průběh zopakovat. Časy jsou orientační. IPv6 vynechává. Kontrolní součty (FCS, checksum) jen naznačuje. Výpisy příkazů Windows, Cisco IOS a Linuxu napodobuje a zkracuje. Kde by zjednodušení mohlo splést, najdeš u kroku malý čip <span class="simpl-chip-demo">≈ zjednodušeno</span>: klik ho rozbalí.</p>
+      <p class="w-btns"><button class="btn main" value="ok" id="w-ok">Rozumím, začít</button></p>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/main.js?v=73" onerror="window.__tcpipsimModuleFailed()"></script>
 </body>
 </html>

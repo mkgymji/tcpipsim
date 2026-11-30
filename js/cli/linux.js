@@ -82,7 +82,7 @@ const unitOf = (name) => { const u = String(name ?? '').replace(/\.service$/, ''
 // = zásah v modelové situaci; bez něj (úroveň 4) službu jen ukáže.
 function systemctl(node, args, sudo, opts) {
   const [verb, name] = args;
-  if (!verb) return { lines: [], note: 'Simulátor umí systemctl status | start | stop | restart <služba>, například systemctl status nginx.' };
+  if (!verb) return { lines: [], note: 'Použití: systemctl status | start | stop | restart <služba>, například systemctl status nginx.' };
   const unit = unitOf(name);
   const u = UNITS[unit];
   if (!name) return { lines: [`Too few arguments.`] };
@@ -93,16 +93,15 @@ function systemctl(node, args, sudo, opts) {
     if (verb === 'is-active') return { lines: [running ? 'active' : 'inactive'] };
     return { lines: [{ text: `${running ? '●' : '○'} ${unit}.service - ${u.desc}`, mark: running ? 'l3' : undefined },
       `     Loaded: loaded (${u.path}; enabled; preset: enabled)`,
-      { text: running ? '     Active: active (running) since Fri 2026-11-27 08:00:00 CET; 1min ago' : '     Active: inactive (dead) since Fri 2026-11-27 07:55:00 CET; 5min ago', mark: running ? 'l3' : 'l2' }],
-    note: 'Simulátor zjednodušuje: skutečný výpis má ještě PID, paměť a poslední řádky logu; časy jsou pevné.' };
+      { text: running ? '     Active: active (running) since Fri 2026-11-27 08:00:00 CET; 1min ago' : '     Active: inactive (dead) since Fri 2026-11-27 07:55:00 CET; 5min ago', mark: running ? 'l3' : 'l2' }] };
   }
   if (!['start', 'stop', 'restart'].includes(verb)) return { lines: [`Unknown command verb '${verb}'.`] };
   if (!sudo) return { lines: [`Failed to ${verb} ${unit}.service: Access denied`, `See system logs and 'systemctl status ${unit}.service' for details.`], note: 'Spouštět a zastavovat služby smí jen správce: napiš před příkaz sudo.' };
-  if (!opts.service) return { lines: [], note: 'Simulátor: ve scénáři úrovně 4 služby běží podle scénáře. Spouštět a zastavovat je můžeš v modelových situacích (Úlohy).' };
+  if (!opts.service) return { lines: [], note: 'Ve scénáři služby běží podle scénáře, spouštět a zastavovat je můžeš v modelových situacích (Úlohy).' };
   const on = verb !== 'stop';
   opts.service(u.app, on);
-  const note = u.app === 'dns' && on && running ? 'DNS (named, UDP 53) už běžel. Webová služba je nginx (TCP 80).'
-    : on ? `Služba ${unit} běží a otevřela naslouchající socket (ověř ss -tuln). Simulátor zjednodušuje: sudo se neptá na heslo.` : `Služba ${unit} je zastavená: její socket zmizel.`;
+  const note = u.app === 'dns' && on && running ? 'DNS (named, UDP 53) už běžel, webová služba je nginx (TCP 80).'
+    : on ? `Služba ${unit} běží a otevřela naslouchající socket (ověř ss -tuln).` : `Služba ${unit} je zastavená: její socket zmizel.`;
   return { lines: [], note };
 }
 
@@ -117,13 +116,13 @@ export function linuxExec(node, line, opts = {}) {
   if (word === 'clear') return { lines: [], clear: true };
   if (word === 'ss') {
     const flags = args.filter((a) => a.startsWith('-')).map((a) => a.slice(1)).join('');
-    return { lines: ss(node, flags), note: flags.includes('l') ? 'LISTEN = aplikace čeká na klienty; UDP nemá spojení, proto UNCONN. Send-Q u LISTEN = velikost fronty nových spojení.'
-      : 'ESTAB = spojení běží. Šířky sloupců počítá ss podle obsahu (simulátor je zarovnává pevně).' };
+    return { lines: ss(node, flags), note: flags.includes('l') ? 'LISTEN = aplikace čeká na klienty, UNCONN = UDP socket (UDP nemá spojení).'
+      : 'ESTAB = spojení běží.' };
   }
   if (word === 'ip') {
     const sub = (args[0] ?? '').replace(/^-.*/, '');
     if (!sub) return { lines: ['Usage: ip [ OPTIONS ] OBJECT { COMMAND | help }', 'where  OBJECT := { address | route | neigh | link | ... }'] };
-    if ('address'.startsWith(sub) || sub === 'addr') return { lines: ipAddr(node), note: 'inet = IP adresa/prefix (L3), link/ether = MAC adresa (L2). Simulátor zjednodušuje: adresy IPv6 nevypisuje.' };
+    if ('address'.startsWith(sub) || sub === 'addr') return { lines: ipAddr(node), note: 'inet = IP adresa/prefix (L3), link/ether = MAC adresa (L2).' };
     if ('route'.startsWith(sub)) return { lines: ipRoute(node), note: 'default via = výchozí brána; druhý řádek = přímo připojená síť.' };
     if ('neighbour'.startsWith(sub) || 'neighbor'.startsWith(sub)) {
       const l = ipNeigh(node);
@@ -132,10 +131,10 @@ export function linuxExec(node, line, opts = {}) {
     return { lines: [`Object "${args[0]}" is unknown, try "ip help".`] };
   }
   if (word === 'arp' || word === 'ifconfig') return { ...NETTOOLS(word), note: word === 'arp'
-    ? 'Na nových Linuxech se ARP tabulka vypisuje příkazem ip neigh (zkráceně ip n). Starý balík net-tools (arp, ifconfig, netstat) už není ve výchozí instalaci.'
+    ? 'Na nových Linuxech se ARP tabulka vypisuje příkazem ip neigh (zkráceně ip n).'
     : 'Na nových Linuxech se adresy vypisují příkazem ip a (ip address).' };
-  if (word === 'ipconfig') return { lines: ['ipconfig: command not found'], note: 'ipconfig je příkaz Windows. Na Linuxu: ip a (adresy), ip r (směrování), ip n (ARP tabulka).' };
+  if (word === 'ipconfig') return { lines: ['ipconfig: command not found'], note: 'ipconfig je příkaz Windows, na Linuxu: ip a (adresy), ip r (směrování), ip n (ARP tabulka).' };
   if (word === 'netstat') return { lines: [`Command 'netstat' not found, but can be installed with:`, 'sudo apt install net-tools'], note: 'Na nových Linuxech je netstat nahrazený příkazem ss (zkus ss -tuln).' };
-  if (word === 'help') return { lines: helpLines('server'), note: 'Nápověda simulátoru.' };
+  if (word === 'help') return { lines: helpLines('server'), };
   return { lines: [`${word}: command not found`] };
 }

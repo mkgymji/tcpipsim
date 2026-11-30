@@ -1,7 +1,7 @@
 // Vykreslení modelových situací (úlohy, docs/ui.md kap. 15): topologie s klikacími kabely, karta
 // zadání a vyhodnocení, nápovědy, zachycené rámce pro rentgen, dialog „Vlastnosti protokolu IPv4“
 // a nastavení tiskárny. Funkce vracejí HTML jako text (testují se v Node), stav si nedrží.
-import { esc } from './render.js';
+import { esc, simplChip } from './render.js';
 import { maskString } from '../core/addr.js';
 
 // **tučně** a `kód` v textech úloh (rozh. 67); vše ostatní se escapuje.
@@ -19,23 +19,26 @@ const HIDE_IP = new Set(['PC1', 'PRT1']);
 
 /**
  * Topologie úlohy. m = { nodes: [{ id, type, device, label, ip }], links: [{ id, a, b, connected }],
- * selected, actions: { [nodeId]: [{ act, text }] } }.
+ * selected, actions: { [nodeId]: [{ act, text }] }, openLink?: id, inspected?: Set<id> }.
+ * Rozh. 72: kabel vypadá vždy stejně; stav spoje ukáže až karta po kliku na konektor (kolečko)
+ * a teprve pak se u rozpojeného spoje objeví vlaječka „rozpojeno“.
  */
 export function taskTopologyHtml(m) {
   const at = (id) => POS[id] ?? [50, 50];
   const lines = m.links.map((l) => {
     const [x1, y1] = at(l.a.node), [x2, y2] = at(l.b.node);
-    if (l.connected) return `<line class="tw" x1="${x1 * 10}" y1="${y1 * 4.4}" x2="${x2 * 10}" y2="${y2 * 4.4}"/>`;
-    // vytažený konec a: kabel vede od b jen do půlky, konec visí
-    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
-    return `<line class="tw off" x1="${x2 * 10}" y1="${y2 * 4.4}" x2="${mx * 10}" y2="${my * 4.4}"/>`;
+    return `<line class="tw" x1="${x1 * 10}" y1="${y1 * 4.4}" x2="${x2 * 10}" y2="${y2 * 4.4}"/>`;
   }).join('');
   const cables = m.links.map((l) => {
     const [x1, y1] = at(l.a.node), [x2, y2] = at(l.b.node);
-    const a = m.nodes.find((n) => n.id === l.a.node)?.label ?? l.a.node, b = m.nodes.find((n) => n.id === l.b.node)?.label ?? l.b.node;
-    const what = `Kabel ${a} – ${b} (${l.b.if})`;
-    return `<button type="button" class="tcable${l.connected ? '' : ' off'}" data-cable="${l.id}" style="left:${(x1 + x2) / 2}%;top:${(y1 + y2) / 2}%"
-      aria-label="${esc(`${what}: ${l.connected ? 'zapojený. Klik: odpojit' : 'vytažený. Klik: zapojit'}`)}" title="${esc(`${what}. Klik: ${l.connected ? 'odpojit' : 'zapojit'}`)}">${l.connected ? '' : 'vytažený'}</button>`;
+    const name = linkName(m, l);
+    const open = m.openLink === l.id;
+    const flag = !l.connected && m.inspected?.has(l.id) ? '<span class="tflag">rozpojeno</span>' : '';
+    const card = open ? `<div class="tlinkcard" role="group" aria-label="${esc(name)}"><b>${esc(name)}</b>
+        <span>Stav: <b class="${l.connected ? 'on' : 'off'}">${l.connected ? 'spojeno' : 'rozpojeno'}</b></span>
+        <button type="button" class="btn small" data-linktoggle="${l.id}">${l.connected ? 'Rozpojit' : 'Zapojit'}</button></div>` : '';
+    return `<div class="tconn${open ? ' open' : ''}" style="left:${(x1 + x2) / 2}%;top:${(y1 + y2) / 2}%">
+      <button type="button" class="tcable" data-cable="${l.id}" aria-expanded="${open}" aria-label="${esc(`${name}. Klik: stav spoje`)}" title="${esc(`${name}: klik ukáže stav spoje`)}"></button>${flag}${card}</div>`;
   }).join('');
   const nodes = m.nodes.map((n) => {
     const [x, y] = at(n.id);
@@ -49,12 +52,18 @@ export function taskTopologyHtml(m) {
   const sel = m.nodes.find((n) => n.id === m.selected);
   const acts = sel ? `<div class="tacts"><b>${esc(sel.label)}:</b>${(m.actions?.[sel.id] ?? []).map((a) => `<button type="button" class="btn small" data-act="${a.act}" data-node="${sel.id}">${esc(a.text)}</button>`).join('')}</div>`
     : '<div class="tacts muted">Vyber zařízení (klik): terminál, nastavení.</div>';
-  return `<span class="tag">TOPOLOGIE <small>klik na zařízení = možnosti, klik na kabel = zapojit / odpojit</small></span>
+  return `<span class="tag">TOPOLOGIE <small>klik na zařízení = možnosti, klik na kolečko na kabelu = stav spoje</small></span>
 <div class="tstage"><div class="tnet n1"><span>SÍŤ 1 · 192.168.1.0/24</span></div><div class="tnet n2"><span>SÍŤ 2 · 192.168.2.0/24</span></div>
     <svg class="tlines" viewBox="0 0 1000 440" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${cables}${nodes}</div>${acts}`;
 }
 
 const KIND = { a: 'nastavení', b: 'síť nejde' };
+
+/** „Spoj Alice – SW1 Fa0/1“: konec a a konec b s rozhraním na straně b. */
+export function linkName(m, l) {
+  const lab = (id) => m.nodes.find((n) => n.id === id)?.label ?? id;
+  return `Spoj ${lab(l.a.node)} – ${lab(l.b.node)}${l.b.if ? ` ${l.b.if}` : ''}`;
+}
 
 /** Karta zadání: příběh, cíl, (úloha 13: seed a výběr vrstvy), Zkontrolovat, Obnovit, výsledek. */
 export function taskCardHtml(def, { seed = null, result = null, layerGuess = '' } = {}) {
@@ -81,7 +90,7 @@ export function resultHtml(def, r) {
   const q = r.status === 'ok' && def.question ? `<details class="tq"><summary>Kontrolní otázka: ${esc(def.question)}</summary><p>${esc(def.answer)}</p></details>` : '';
   return `<div class="tres ${r.status}"><h3>${STATUS[r.status]} ${layer}</h3>
     ${r.lines.map((l) => `<p>${md(l)}</p>`).join('')}${checks}${hints}${list}${q}
-    <p class="simpl small">Simulátor zjednodušuje: skutečný počítač „vrstvu, která selhala“ neřekne. Zjistíš ji příkazy v terminálu.</p></div>`;
+    ${simplChip('Skutečný počítač „vrstvu, která selhala“ neřekne. Zjistíš ji příkazy v terminálu.')}</div>`;
 }
 
 /** Kontrolní seznam od L1 nahoru (úloha 13, ulohy.md kap. 4.2). */
@@ -147,7 +156,6 @@ export function ipv4DialogHtml(label, cfg) {
     </fieldset>
     <div id="dlg-msg" class="dlg-msg" aria-live="assertive"></div>
     <div class="dlg-btns"><button type="submit" class="btn main" value="ok" id="dlg-ok">OK</button><button type="button" class="btn small" id="dlg-cancel">Zrušit</button></div>
-    <p class="simpl small">Simulátor zjednodušuje: „Ověřit nastavení při ukončení“ ani Upřesnit tu nejsou. Po OK platí nastavení hned (jako ve Windows).</p>
   </form>`;
 }
 
@@ -163,7 +171,7 @@ export function printerDialogHtml(node) {
     <p class="small"><b>MAC adresa:</b> <span class="mono">${esc(i.mac.replace(/:/g, '-').toUpperCase())}</span></p>
     <div id="dlg-msg" class="dlg-msg" aria-live="assertive"></div>
     <div class="dlg-btns"><button type="submit" class="btn main" value="ok" id="dlg-ok">Uložit</button><button type="button" class="btn small" id="dlg-cancel">Zrušit</button></div>
-    <p class="simpl small">Simulátor zjednodušuje: levná tiskárna nehlídá konflikt adres (RFC 5227), proto nic nehlásí.</p>
+    ${simplChip('Tiskárna tu nehlídá konflikt adres (RFC 5227), proto nic nehlásí; Windows konflikt pozná.')}
   </form>`;
 }
 

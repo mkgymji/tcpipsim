@@ -214,7 +214,7 @@ export default {
     // ---------- Část F: Ztráta segmentu (volitelná) ----------
     { num: 27, part3: 'F', match: { kind: 'app.start', node: 'PC1', command: 'http_get', dst: SRV }, title: 'GET se ztratí', focus: 'topologie', right: 'SRV1', panel: 'conns',
       text: 'Nové spojení (port 49156, handshake rychle). Alice pošle GET, ale na kabelu mezi R1 a SW2 se segment ztratí. Alice o tom neví.',
-      simplifies: 'Ztrátu naplánoval scénář; v reálné síti nevíme, kde a proč.' },
+      },
     { num: 28, match: { kind: 'mark', id: 'rto-tip' }, title: 'Otázka: co udělá Alice?', right: 'PC1', panel: 'conns',
       text: 'SRV1 o segmentu neví, potvrzení nepřišlo. Časovač u Alice dobíhá.',
       predict: { id: 'rto', q: 'Co Alice udělá, až čas vyprší?',
@@ -223,7 +223,6 @@ export default {
     { num: 29, match: { kind: 'tcp_retransmit', node: 'PC1' }, title: 'Timeout a retransmise', focus: 'rentgen', right: 'SRV1', until: { kind: 'app.recv', node: 'SRV1', app: 'web' }, expect: { from: 'PC1', to: 'SRV1', proto: 'data' },
       text: 'Po 1 s Alice poslala segment znovu: stejné {{rentgen:tcp.seq|seq}} 1, stejná data. Tentokrát projde a SRV1 odpoví. Mezitím u SRV1: pro něj je to první pokus.',
       note: 'Spolehlivost TCP = potvrzování + opakované odeslání. Odesílatel si data pamatuje, dokud nedostane ACK.',
-      simplifies: 'Počáteční timeout je pevně 1 s (při další ztrátě 2 s, 4 s …); ve skutečnosti se počítá z měřené odezvy.',
       xray: { tab: 'tcp', fields: ['tcp.seq', 'tcp.flags'] } },
     { num: 30, match: { kind: 'http_response', node: 'PC1' }, title: 'Stránka dorazila', focus: 'topologie', right: 'SRV1', panel: 'timeline',
       text: 'Stránka je v curl a spojení se ukončilo stejnými čtyřmi segmenty jako v krocích 15–17. Na stránce nepoznáš, že se segment ztratil; poznal bys to na zpoždění (1 s navíc).' },

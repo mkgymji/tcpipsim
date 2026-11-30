@@ -195,7 +195,7 @@ export function reasonText(diag, topo) {
     case 'link_down': return `Kabel u ${L(diag.node)} **není zapojený**${d.end === 'path' ? ' (cestou k cíli)' : ''}. Bez fyzického spojení neprojde ani bit (L1).`;
     case 'no_address': return d.duplicate ? `Adresu ${d.duplicate} už v síti má **${L(d.conflictWith)}**. Windows konflikt zjistí a adresu nepoužije (Duplicate), dostane jen 169.254.x.x.`
       : `${L(diag.node)} **nemá platnou IP adresu** této sítě (jen náhradní 169.254.x.x, protože DHCP server tu není).`;
-    case 'mask_wrong': return `Maska ${maskString(d.prefix)} **neodpovídá síti** (ostatní mají ${maskString(d.expected)}). Simulátor zjednodušuje: proxy ARP routeru nemodeluje, takovou kombinaci rovnou odmítne.`;
+    case 'mask_wrong': return `Maska ${maskString(d.prefix)} **neodpovídá síti** (ostatní mají ${maskString(d.expected)}).`;
     case 'no_route': return `Cíl ${d.dst ?? ''} je v **jiné síti** a ${L(diag.node)} **nemá výchozí bránu**: paket nemá komu předat.`;
     case 'arp_failed': {
       let t = `Na ARP dotaz na **${d.ip}** nikdo neodpověděl.`;
@@ -275,7 +275,7 @@ export function evaluate(task, { layerGuess = null } = {}) {
 export function hint3Of(task) {
   if (task.variant == null) return task.def.hints[2];
   const v = task.def.variants[task.variant];
-  return { L1: 'Chyba je na **L1**: zkontroluj kabely (v obrázku i `ipconfig`, na R1 `show ip interface brief`).',
+  return { L1: 'Chyba je na **L1**: zkontroluj kabely (`ipconfig`, na R1 `show ip interface brief`, v obrázku klik na konektor kabelu).',
     'L2/L3': 'Chyba je mezi **L2 a L3**: odpovídá na adresu brány opravdu R1? Porovnej `arp -a` s `show ip arp` na R1.',
     L3: 'Chyba je na **L3**: zkontroluj IP adresu a bránu Alice (`ipconfig /all`).',
     'L4/L7': 'Chyba je ve **službě** (L4/L7): běží na SRV1 web? (`ss -tuln`)',

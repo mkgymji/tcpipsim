@@ -6,7 +6,7 @@ import { stepLabel, textFor } from '../core/timeline.js';
 import { isHost } from '../devices/types.js';
 import { frameFields, byteRegion } from '../wire/fields.js';
 import { bitString } from '../wire/encode.js';
-import { esc, badge, rowLabel } from './render.js';
+import { esc, badge, rowLabel, simplChip } from './render.js';
 import { chipsHtml } from './chips.js';
 import { liftAnchor } from './lift.js';
 
@@ -344,7 +344,7 @@ export function explainHtml2(view, model, total, { predict, tips, evalLines = []
       <code>${esc(termHint.cmd)}</code> <small>v terminálu: ${esc(termHint.label)}</small></p>`);
   }
   if (s.hint) out.push(`<p class="hint">${esc(textFor(s.hint, model))}</p>`);
-  if (s.simplifies) out.push(`<p class="simpl"><b>Simulátor zjednodušuje:</b> ${esc(textFor(s.simplifies, model))}</p>`);
+  if (s.simplifies) out.push(simplChip(textFor(s.simplifies, model)));
   if (summary) out.push(summary);
   return out.join('');
 }
@@ -389,7 +389,7 @@ export function presentTabs(v) {
 
 function fieldNote(f, v, frameH) {
   const ranges = '<details class="more"><summary>Dobře známý, registrovaný, dynamický port?</summary><p>Porty 0–1023 jsou dobře známé (služby jako web), 1024–49151 registrované (aplikace), 49152–65535 dynamické: ty přiděluje operační systém aplikaci, která posílá jako první.</p></details>';
-  if (f.id === 'udp.sport') return `<p class="simpl"><b>Simulátor zjednodušuje:</b> Windows volí číslo náhodně z rozsahu 49152–65535.</p>${ranges}`;
+  if (f.id === 'udp.sport') return `<p class="note">Zdrojový port přidělí operační systém z dynamického rozsahu 49152–65535.</p>${ranges}`;
   if (f.id === 'udp.dport') {
     const dst = byIp(v, frameH.ipDst), app = v.nodes[dst]?.apps?.find((a) => a.port === frameH.dport);
     return (app ? `<p class="who">${frameH.dport} → aplikace „${esc(app.title ?? app.name)}“ u ${esc(nodeLabel(v, dst))}</p>` : '') + ranges;
@@ -485,7 +485,7 @@ export function xrayHtml(v, xs) {
   }
   const title = { ethernet: 'rámec L2 (Ethernet II)', ipv4: 'paket L3 (IPv4)', udp: 'datagram L4 (UDP)' }[tab];
   const foot = hasFrame
-    ? 'Bajty od cílové MAC po výplň jako ve Wiresharku. Preambule před rámcem tu není; FCS je jen naznačené, nepočítá se.'
+    ? 'Bajty od cílové MAC po výplň, jako ve Wiresharku.'
     : 'Bajty obálek, které už existují; rámec (L2) ještě nevznikl.';
   return `<h3>Rentgen: ${title}</h3><div class="xtabs" role="group" aria-label="Obálky">${tabs}</div>
     ${hasFrame ? `<p class="xsum">${esc(ff.summary)}</p>` : '<p class="xsum">Rámec ještě nevznikl: vidíš jen obálky, které už zpráva má.</p>'}${table}<div class="hex" aria-label="Bajty">${rows.join('')}</div>${expl}${ctx}
@@ -497,8 +497,8 @@ export function xrayHtml(v, xs) {
 export function termLinesHtml(entries) {
   return entries.map((e) => {
     if (e.kind === 'cmd') return `<div class="tl"><span class="prompt">${esc(e.prompt)}</span>${esc(e.text)}</div>`;
-    // poznámka simulátoru; text, který už začíná „Simulátor…“, se nezdvojuje
-    if (e.kind === 'note') return `<div class="tl tnote">${/^Simulátor/.test(e.text) ? '' : 'Simulátor: '}${esc(e.text)}</div>`;
+    // věcné vysvětlení výstupu (rozh. 73b: bez předpony a bez poznámek o věrnosti simulace)
+    if (e.kind === 'note') return `<div class="tl tnote">${esc(e.text)}</div>`;
     const text = typeof e.line === 'string' ? e.line : e.line.text;
     const mark = typeof e.line === 'string' ? '' : ` mark-${e.line.mark}`;
     return `<div class="tl${mark}">${esc(text) || '&nbsp;'}</div>`;

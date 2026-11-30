@@ -63,13 +63,12 @@ function ipconfig(node, all, level = 2) {
   if (all && level >= 4 && node.dns_servers?.length) out.push({ text: `${dots('dns')}${node.dns_servers[0]}`, mark: 'l3' });
   if (all) out.push(`${dots('netbios')}Enabled`);
   out.push('');
-  const note = ['Na školním PC uvidíš navíc řádek s adresou IPv6, tu simulátor nemá.'];
+  const note = [];
   if (st.apipa) note.push(st.duplicate ? `Adresu ${st.duplicate} už v síti někdo má: Windows ji nepoužije a vezme náhradní 169.254.x.x (APIPA).`
-    : 'Adresa 169.254.x.x (APIPA) = Windows nedostaly adresu od DHCP serveru a přidělily si náhradní. Simulátor zjednodušuje: DHCP nemá (úroveň 5).');
-  if (all && level >= 4 && !node.dns_servers?.length && node.addr_state !== undefined) note.push('Bez DNS serveru na školním PC uvidíš u DNS Servers podivné adresy fec0:… (IPv6 náhradní hodnota, nefunguje); simulátor řádek vynechá.');
+    : 'Adresa 169.254.x.x (APIPA) = Windows nedostaly adresu od DHCP serveru a přidělily si náhradní.');
   if (!node.gateway && level < 3) note.push('Výchozí brána (Default Gateway) je prázdná: síť je jen jedna, bez routeru (úroveň 3).');
   // úroveň 3: bez diagnózy (rozhodnutí 51), student ji má najít sám
-  return { lines: out, note: note.join(' ') };
+  return { lines: out, note: note.join(' ') || undefined };
 }
 
 const col = (s, w) => String(s).padEnd(w);
@@ -88,12 +87,12 @@ function arpA(node, level = 2) {
   }
   lines.push('');
   const note = level >= 3 ? [rows.length
-    ? `Záznamy dynamic vznikly z ARP zpráv: jsou to jen sousedé ve stejné síti (${node.label ?? 'počítač'} nikdy nezná MAC počítače za routerem).`
-    : `Simulátor: ${node.label ?? 'počítač'} nemá žádný záznam typu dynamic, žádnou MAC si zatím nezapamatoval.`,
-  'Řádky static patří broadcastu a multicastu: adresy „všem“ a „skupině“, ty Windows zná vždy.'] : [rows.length
-    ? `Simulátor zjednodušuje: ${node.label ?? 'počítač'} MAC adresu už zná (předvyplněná ARP tabulka); jak ji zjistí, uvidíš v úrovni 3.`
-    : `Simulátor: ${node.label ?? 'počítač'} nemá žádný záznam typu dynamic, žádnou MAC si nezapamatoval.`,
-  'Řádky static (broadcast, multicast) má Windows vždy; vysvětlíme je v úrovni 3.'];
+    ? `dynamic = sousedé ve stejné síti zjištění přes ARP (MAC počítače za routerem tu nikdy není), static = adresy broadcast a multicast.`
+    : `${node.label ?? 'počítač'} nemá žádný záznam typu dynamic, žádnou MAC si zatím nezapamatoval.`,
+  ] : [rows.length
+    ? `${node.label ?? 'počítač'} MAC adresu už zná (tabulka je předvyplněná), jak ji zjistí, uvidíš v úrovni 3.`
+    : `${node.label ?? 'počítač'} nemá žádný záznam typu dynamic (řádky static, broadcast a multicast, má Windows vždy).`,
+  ];
   return { lines, note: note.join(' ') };
 }
 
@@ -166,8 +165,7 @@ function routePrint(node) {
   if (def) lines.push('  Network Address          Netmask  Gateway Address  Metric', `${'0.0.0.0'.padStart(17)}${'0.0.0.0'.padStart(17)}${def.next_hop.padStart(17)}  Default`);
   else lines.push('  None');
   lines.push(bar, '');
-  const n = rows.length === 1 ? 'jeden skutečný řádek (síť)' : `${rows.length} skutečné řádky (síť a výchozí cesta)`;
-  return { lines, note: `Simulátor zjednodušuje: jen sekce IPv4 a ${n}. Skutečný Windows vypíše navíc seznam rozhraní, řádky pro loopback, multicast a broadcast a tabulku IPv6; rozhodování je stejné.` };
+  return { lines, note: rows.length === 1 ? 'Řádek On-link = přímo připojená síť.' : 'Řádek 0.0.0.0 = výchozí cesta (brána), On-link = přímo připojená síť.' };
 }
 
 // Úroveň 3: příkazy, které potřebují simulaci nebo jsou až od úrovně 3.
@@ -182,10 +180,10 @@ function winExec3(node, cmd, lc, opts) {
     if (word === 'ping' && n >= 0) count = Math.max(1, Math.min(10, Number(args[n + 1]) || 4));
     if (!target) {
       return { lines: ['', word === 'ping' ? 'Usage: ping [-n count] target_name' : 'Usage: tracert [-d] target_name', ''],
-        note: `Simulátor zkracuje nápovědu. Zkus například „${word} 192.168.2.20“.` };
+        note: `Zkus například „${word} 192.168.2.20“.` };
     }
     if (word === 'ping' && isIp(target) && (target.endsWith('.255') || /\.0$/.test(target))) {
-      return { lines: [''], note: 'Ping na adresu sítě nebo broadcast simulátor zatím neumí.' };
+      return { lines: [''], note: 'Ping na adresu sítě nebo broadcast tu nejde.' };
     }
     let label = target;
     // jméno: nejdřív DNS (resolver OS s cache), umí-li to prostředí (modelové situace)
@@ -196,10 +194,10 @@ function winExec3(node, cmd, lc, opts) {
     if (!isIp(target)) {
       if (opts.resolve) {
         return { lines: [word === 'ping' ? `Ping request could not find host ${target}. Please check the name and try again.`
-          : `Unable to resolve target system name ${target}.`, ''], note: 'Jméno se nepřeložilo na IP adresu (DNS). Zkus nslookup.' };
+          : `Unable to resolve target system name ${target}.`, ''], note: 'Jméno se nepřeložilo na IP adresu (DNS), zkus nslookup.' };
       }
       return { lines: [word === 'ping' ? `Ping request could not find host ${target}. Please check the name and try again.`
-        : `Unable to resolve target system name ${target}.`, ''], note: opts.level >= 4 ? 'Jméno se nepřeložilo na IP adresu (DNS). Zkus nslookup.' : 'Jména počítačů překládá DNS; to přijde v úrovni 4. Tady zadej IP adresu.' };
+        : `Unable to resolve target system name ${target}.`, ''], note: opts.level >= 4 ? 'Jméno se nepřeložilo na IP adresu (DNS), zkus nslookup.' : 'Jména počítačů překládá DNS (úroveň 4), tady zadej IP adresu.' };
     }
     const run = opts.sim?.(word, word === 'ping' ? { dst: target, count } : { dst: target, max_hops: 30, probes: 3, resolve: false });
     if (!run) return { lines: [''], note: 'Simulace pro tento příkaz tu není k dispozici.' };
@@ -207,24 +205,22 @@ function winExec3(node, cmd, lc, opts) {
       const lines = formatPing(target, run.events, run.done, label);
       const notes = [];
       if (!run.done) notes.push('Ping běží: odpovědi se doplní, jak budeš krokovat (Vpřed).');
-      if (run.done && run.events.some((e) => ['arp_failed', 'unreachable', 'ttl_exceeded'].includes(e.result.kind))) notes.push('Pozor: Windows tu počítá jako přijaté i chybové hlášení, ne odpověď cíle. Ping se nepovedl.');
+      if (run.done && run.events.some((e) => ['arp_failed', 'unreachable', 'ttl_exceeded'].includes(e.result.kind))) notes.push('Pozor: Windows tu počítá jako přijaté i chybové hlášení, ne odpověď cíle, ping se nepovedl.');
       if (run.events.some((e) => e.result.kind === 'no_route' || e.result.kind === 'link_down')) notes.push('General failure = paket nemá kudy odejít: chybí cesta (brána) nebo kabel.');
       if (node.addr_state?.apipa && run.events.some((e) => e.result.kind === 'no_route')) notes.push(`${node.label} nemá adresu této sítě (jen 169.254.x.x): podívej se, co ukáže ipconfig /all.`);
-      if (run.done && run.events.some((e) => e.result.kind === 'reply')) notes.push('Simulátor zjednodušuje: časy <1 ms jsou orientační.');
       return { lines, note: notes.join(' ') || undefined };
     }
     const lines = formatTracert(target, run.events, run.done, 3, label);
     const notes = [];
     if (!run.done) notes.push('tracert běží: řádky přibývají, jak budeš krokovat (Vpřed).');
     if (!parts.some((p) => p.toLowerCase() === '-d')) notes.push('Bez DNS se jména nezjišťují (DNS v úrovni 4), výpis je stejný jako s -d.');
-    notes.push('Simulátor animuje jednu sondu na skok, Windows posílá tři: výpis ukazuje všechny tři.');
-    return { lines, note: notes.join(' ') };
+    return { lines, note: notes.join(' ') || undefined };
   }
   if (lc.startsWith('arp -d') || lc.startsWith('arp /d')) {
     const ip = parts[2] && parts[2] !== '*' ? parts[2] : null;
     if (ip && !node.arp_cache.some((e) => e.ip === ip)) return { lines: ['The ARP entry deletion failed: The parameter is incorrect.', ''] };
     opts.arpDelete?.(ip);
-    return { lines: [], note: 'Na školním PC potřebuješ příkazový řádek spuštěný jako správce. Simulátor: tabulka se vymaže jen pro tvé další příkazy v terminálu v tomto kroku; animace scénáře jde dál podle scénáře.' };
+    return { lines: [], note: 'Tabulka se vymaže jen pro tvé další příkazy v tomto kroku, animace jde dál podle scénáře (na školním PC je potřeba příkazový řádek jako správce).' };
   }
   if (lc === 'route print' || lc === 'route print -4' || lc === 'netstat -nr' || lc === 'netstat -rn' || lc === 'netstat -r') return routePrint(node);
   if (['nslookup', 'netstat', 'getmac', 'route'].includes(word)) {
@@ -245,7 +241,7 @@ export function winExec(node, line, opts = {}) {
   if (lc === 'arp -a' || lc === 'arp -g' || lc === 'arp /a') return arpA(node, level);
   if (lc === 'cls') return { lines: [], clear: true };
   if (lc === 'help' || lc === '?' || lc === '/?') {
-    return { lines: helpLines('PC', level), note: 'Nápověda simulátoru (skutečný Windows má příkaz help jinak).' };
+    return { lines: helpLines('PC', level), };
   }
   if (level >= 4) {
     const r = winExec4(node, cmd, lc, opts);
@@ -258,10 +254,10 @@ export function winExec(node, line, opts = {}) {
   if (lc.startsWith('ipconfig ')) {
     // skutečný Windows pod chybou vypíše ještě dlouhou nápovědu (USAGE)
     return { lines: ['', 'Error: unrecognized or incomplete command line.', ''],
-      note: 'Simulátor zkracuje: skutečný Windows pod chybou vypíše ještě nápovědu. Zkus „ipconfig“ nebo „ipconfig /all“.' };
+      note: 'Zkus „ipconfig“ nebo „ipconfig /all“.' };
   }
   if (lc.startsWith('arp')) {
-    return { lines: [''], note: 'Tento příkaz zpřístupní úroveň 3. Na úrovni 2 zkus „arp -a“.' };
+    return { lines: [''], note: 'Tento příkaz zpřístupní úroveň 3, na úrovni 2 zkus „arp -a“.' };
   }
   const word = cmd.split(' ')[0];
   if (['ping', 'tracert', 'nslookup', 'netstat', 'route', 'getmac'].includes(word.toLowerCase())) {

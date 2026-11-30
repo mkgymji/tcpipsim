@@ -52,7 +52,7 @@ export const TASKS = {
     checks: [{ node: 'PC1', command: 'ping', args: { dst: '192.168.1.1', count: 1 }, replies_min: 1, label: 'ping 192.168.1.1' }],
     hints: ['Nejde vůbec nic, ani nejbližší soused. Než začneš zkoumat adresy, **projdi vrstvy zdola**: co musí fungovat jako první, aby vůbec něco odešlo?',
       'Začni `ipconfig` na Alici. Co píše u síťového rozhraní místo IP adresy?',
-      'Rozhraní hlásí `Media disconnected`. Podívej se v topologii na **kabel mezi Alicí a SW1** a klikni na něj: zapojí se.'],
+      'Rozhraní hlásí `Media disconnected`. V topologii klikni na **kolečko (konektor) na kabelu mezi Alicí a SW1**: ukáže stav spoje a tlačítko Zapojit.'],
     ok: ['Kabel byl odpojený: **L1 (fyzická vrstva)**. Příznak byl `Media disconnected`.',
       'Bez signálu počítač nemá s čím pracovat: adresy ani DNS nedostanou šanci.'],
     rules: [
@@ -189,7 +189,7 @@ export const TASKS = {
     layers: [['L1', 'L1 fyzická (kabel)'], ['L2/L3', 'L2/L3 vazba IP a MAC (ARP)'], ['L3', 'L3 síťová (IP, maska, brána)'],
       ['L4/L7', 'L4/L7 služba (port)'], ['L7', 'L7 aplikační (DNS)']],
     checklist: [
-      ['L1', 'Je kabel zapojený?', '`ipconfig` (Media disconnected?), v obrázku kabel', 'IPv4 řádky jsou vidět'],
+      ['L1', 'Je kabel zapojený?', '`ipconfig` (Media disconnected?), v obrázku klik na konektor kabelu', 'IPv4 řádky jsou vidět'],
       ['L3', 'Má Alice správnou IP, masku, bránu, DNS?', '`ipconfig /all`', 'IP v síti brány, brána vyplněná, DNS Servers'],
       ['L2/L3', 'Dosáhnu na bránu?', '`ping 192.168.1.1`, pak `arp -a`', 'odpovědi; v `arp -a` MAC brány'],
       ['L3', 'Dosáhnu na server přes router?', '`ping 192.168.2.10` (`tracert -d`)', 'TTL=63'],
