@@ -46,14 +46,16 @@ function rowStatus(layers, members) {
 // `pass` = vrstvy ISO/OSI, kterými zpráva v tomto kroku jen prošla (L7 -> L6 -> L5): krátce
 // se postupně zvýrazní (ui.md kap. 3). V TCP/IP jsou uvnitř jednoho řádku, tam se nekreslí.
 // `pdu4` = jiný název PDU transportní vrstvy (od rozhodnutí 49 se nepoužívá: ve sloupci obecně „segment“).
-export function renderStack(el, nodeView, modelId, pass = [], { pdu4 = null, dropNote = '' } = {}) {
+export function renderStack(el, nodeView, modelId, pass = [], { pdu4 = null, dropNote = '', dropNoteShort = '' } = {}) {
   const rows = MODELS[modelId].rows.map((r) => (pdu4 && r.members.length === 1 && r.members[0] === 4 ? { ...r, pdu: pdu4 } : r));
   // rozhodnutí 57: nad vrstvou, která zahodila, je vše šedé „sem nic nedorazí“ (řádky jsou L7 → L1)
   const dropIdx = rows.findIndex((r) => rowStatus(nodeView.layers, r.members) === 'dropped');
+  // pořadí průchodu pro statickou stopu při „Omezit animace“: číslo a směr (dolů = balení, nahoru = rozbalení)
+  const passDir = pass.length > 1 ? (pass[0] > pass[1] ? ' ↓' : ' ↑') : '';
   el.innerHTML = rows.map((r, i) => {
     const order = r.members.length === 1 ? pass.indexOf(r.members[0]) : -1;
     const passEl = order >= 0
-      ? `<span class="pass anim-pass" style="animation-delay:calc(${order * 300}ms * var(--k))" aria-hidden="true"></span>` : '';
+      ? `<span class="pass anim-pass" data-ord="${order + 1}${passDir}" style="animation-delay:calc(${order * 300}ms * var(--k))" aria-hidden="true"></span>` : '';
     const top = 8 - Math.max(...r.members);
     const status = rowStatus(nodeView.layers, r.members);
     const unreached = dropIdx > i && status === 'wait';
@@ -66,8 +68,10 @@ export function renderStack(el, nodeView, modelId, pass = [], { pdu4 = null, dro
     return `<button type="button" class="row ${status}${merged ? ' merged' : ''}${unreached ? ' unreached' : ''}${status === 'dropped' && dropNote ? ' has-note' : ''}${long}" data-layer="${r.id}"
       style="${cssVars(r.color)};grid-row:${top} / span ${r.members.length}"
       aria-label="${esc(`${r.badge} ${r.name}, ${r.pdu}, ${stLabel}${why}`)}">
-      ${passEl}${stripe}${status === 'dropped' ? `<span class="xmark" aria-hidden="true">⊗ ${esc(dropNote || 'zahodil')}</span>` : ''}${unreached ? '<span class="nodata" aria-hidden="true">sem nic nedorazí</span>' : ''}${status === 'skip' ? '<span class="skipmark" aria-hidden="true">bez portů</span>' : ''}${badge(r.color, r.badge)}<span class="nm"><span class="l1"><span>${esc(r.name)}</span>
-      <span class="pdu">${esc(r.pdu)}</span></span><small>${esc(r.whoShort)}</small></span></button>`;
+      ${passEl}${stripe}${status === 'dropped' && dropNote ? `<span class="xmark" aria-hidden="true"${dropNoteShort ? ` data-short="${esc(`⊗ ${dropNoteShort}`)}"` : ''}>⊗ ${esc(dropNote)}</span>` : ''}${unreached ? '<span class="nodata" aria-hidden="true">sem nic nedorazí</span>' : ''}${
+      // název vrstvy je v těchto řádcích skrytý: číslo vrstvy jako čitelný text 14 px, ne číslo v odznaku (rozh. 76)
+      unreached || (status === 'dropped' && dropNote) ? `<span class="bnum" aria-hidden="true">${esc(r.badge)}</span>` : badge(r.color, r.badge)}<span class="nm"><span class="l1"><span>${esc(r.name)}</span>
+      <span class="pdu">${esc(status === 'skip' ? 'bez portů' : status === 'dropped' && !dropNote ? '⊗ zahodil' : r.pdu)}</span></span><small>${esc(r.whoShort)}</small></span></button>`;
   }).join('');
 }
 
@@ -250,3 +254,13 @@ export function infoHtml(modelId, info, view, { mapOpen = true } = {}) {
   }
   return { html, empty: !html };
 }
+
+/** Věta u zahazujícího uzlu: když se do řádku nevejde na jeden řádek, kratší podoba z data-short
+ *  (rozh. 76; měří se po vykreslení, šířka sloupce závisí na okně). */
+export function fitDropNotes(root) {
+  for (const x of root.querySelectorAll('.xmark[data-short]')) {
+    const lh = parseFloat(getComputedStyle(x).lineHeight) || 16;
+    if (x.getBoundingClientRect().height > lh * 1.5) x.textContent = x.dataset.short;
+  }
+}
+

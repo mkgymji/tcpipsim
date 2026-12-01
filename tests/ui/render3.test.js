@@ -6,7 +6,7 @@ import scenario from '../../scenarios/uroven3-smerovani.js';
 import { buildLevel3 } from '../../js/scenario/level3.js';
 import { stepIndex } from '../../js/core/timeline.js';
 import { topologyHtml3, nestHtml3, mediumHtml3, explainHtml3, xrayHtml3, compareCard, tablesCard, probesCard, maskCard,
-  laneEnd3, liftAnchor3, mediumDevices3, pathOf, nestCaption3 } from '../../js/ui/render3.js';
+  laneEnd3, liftAnchor3, mediumDevices3, pathOf, nestCaption3, rolesSwapped3 } from '../../js/ui/render3.js';
 import { tipEvaluator, evalTip } from '../../js/ui/tips.js';
 
 const { timeline } = buildLevel3(scenario);
@@ -34,7 +34,7 @@ test('tipy nic neprozradí: 3 bez rámce a MAC brány, 11 bez nového rámce, 13
   assert.doesNotMatch(xrayHtml3(v3, { tab: 'ethernet' }), /Ethernet II/);
   const v11 = at('11');
   assert.equal(v11.hop.out, null);
-  assert.doesNotMatch(mediumHtml3(v11, pairOf(v11)), /nový rámec/);
+  assert.doesNotMatch(mediumHtml3(v11, pairOf(v11)), /fr3 new/);
   assert.equal(compareCard(v11).includes('jiná'), false);
   const v13 = at('13');
   assert.ok(!Object.values(v13.apps)[0].events.length, 'Alice zatím nemá odpověď');
@@ -88,8 +88,8 @@ test('pruh média: Alice -> Bob má věže SW1 (L2) a R1 (L3), Alice -> Cyril je
   assert.deepEqual(pathOf(v, 'PC1', 'PC2'), ['PC1', 'SW1', 'R1', 'PC2']);
   assert.deepEqual(mediumDevices3(v, pairOf(v)), ['SW1', 'R1']);
   const m = mediumHtml3(v, pairOf(v));
-  assert.match(m, /tower3 router[\s\S]*L3<\/b> Síťová/);
-  assert.match(m, /starý rámec/);
+  assert.match(m, /tower3 router[\s\S]*L3<\/b> Síťová[\s\S]*L2<\/b> Linková[\s\S]*class="leg l">Gi0\/0<[\s\S]*class="leg r">Gi0\/1<[\s\S]*class="tname">R1</);
+  assert.match(m, /starý <span class="w">rámec/);
   const a = { ...liftAnchor3(v, pairOf(v)), type: 'router' };
   assert.equal(a.at, 'device');
   assert.equal(laneEnd3(a, 'pdu', ['switch', 'router']), 5);
@@ -114,4 +114,26 @@ test('karta před a za R1 (12): MAC jiná, IP stejná, TTL −1; tabulky (17) zv
   assert.equal((c.match(/✓ stejná/g) ?? []).length, 2);
   assert.match(c, /−1/);
   assert.match(tablesCard(at('17')), /class="hit"[^]*192\.168\.1\.0\/24/);
+});
+
+test('rozh. 76: role sloupců podle skutečné zprávy (Echo Reply Bob -> Alice v krocích 13-14)', () => {
+  for (const k of ['13', '14']) {
+    const v = at(k);
+    assert.match(nestCaption3(v).left, /Bob → Alice/, `krok ${k}: zpráva Bob → Alice`);
+    assert.equal(rolesSwapped3(v, pairOf(v)), true, `krok ${k}: Alice vlevo je příjemce`);
+  }
+  for (const k of ['3', '8', '12']) assert.equal(rolesSwapped3(at(k), pairOf(at(k))), false, `krok ${k}: Alice -> Bob`);
+});
+
+test('rozh. 76: popisky rozhraní R1 v pruhu „U“ podle skutečné strany (úroveň 4, krok 8: SRV1 -> Alice)', async () => {
+  const { buildLevel4 } = await import('../../js/scenario/level4.js');
+  const { default: scn4 } = await import('../../scenarios/uroven4-transport.js');
+  const { stepPair } = await import('../../js/ui/lift.js');
+  const tl = buildLevel4(scn4).timeline;
+  const v = tl.view(stepIndex(tl.steps, '8'));
+  const pair = stepPair(v);
+  assert.deepEqual([pair.sender, pair.receiver], ['SRV1', 'PC1']);
+  const m = mediumHtml3(v, pair);
+  assert.match(m, /class="leg l">Gi0\/1<[\s\S]*class="leg r">Gi0\/0</, 'vlevo síť 2 (Gi0/1), vpravo síť 1 (Gi0/0)');
+  assert.match(m, /class="tname">R1</);
 });

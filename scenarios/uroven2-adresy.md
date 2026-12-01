@@ -164,7 +164,7 @@ tip nic nepenalizuje a nic se neukládá; počet trefených tipů je v dialogu K
 #### Krok 7: Cyril rámec zahodí
 
 - Vidí (rozhodnutí 57): pravý sloupec patří Cyrilovi („Cyril · není cíl“), rámec stojí v jeho L2
-  s křížkem „cílová …:02 ≠ moje …:03 → zahozeno“; vrstvy L3, L4 a aplikace jsou šedé
+  s křížkem „cíl …:02 ≠ moje …:03“, v úzkém sloupci „pro …:02, já …:03“ (rozh. 76); vrstvy L3, L4 a aplikace jsou šedé
   s popiskem „sem nic nedorazí“. Ohnisko: vrstvy. U Cyrila v topologii: „cílová 02:…:02 ≠ moje 02:…:03“ a „zahodil“ (rozhodnutí 35).
 - Dělá: klikne na Cyrila (výtah ukáže „Rámec Alice → Bob (dostal i Cyril)“) a v rentgenu **porovná
   Cílovou MAC (`…:02`) s MAC Cyrilovy karty (`…:03`)**. Může u Cyrila spustit `arp -a`: žádný

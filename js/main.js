@@ -45,6 +45,33 @@ document.getElementById('tmenu')?.toggleAttribute('hidden', !tasksOn);
 fillTaskMenu(taskHash?.id);
 if (taskHash) startTasks(taskHash); else startLevels();
 initWelcome();
+initLevelTitle();
+
+// Popis úrovně / úlohy v záhlaví (rozh. 76): bez „…“. Když se celý nevejde, ukáže se krátká podoba
+// (data-short, LEVELS[].short); když ani ta, popis se skryje. Celý text zůstane v tooltipu tlačítka
+// úrovně a v nadpisu kroku. Přeměří se při změně textu a velikosti okna.
+function initLevelTitle() {
+  const el = document.getElementById('level-title');
+  if (!el) return;
+  let full = el.textContent.trim();
+  const overflows = () => el.scrollWidth > el.clientWidth + 1;
+  const fit = () => {
+    const text = el.textContent.trim();
+    if (text !== full && text !== el.dataset.short) full = text;   // nový text (např. úloha)
+    el.title = full;
+    const btn = document.querySelector('.lvlseg button[aria-pressed="true"]');
+    if (btn && full) btn.title = full;
+    el.classList.remove('cut');
+    if (el.textContent !== full) el.textContent = full;
+    if (overflows() && el.dataset.short) el.textContent = el.dataset.short;
+    if (overflows()) el.classList.add('cut');
+    obs.takeRecords();   // vlastní změny textu nejsou nový popis
+  };
+  const obs = new MutationObserver(fit);
+  obs.observe(el, { childList: true, characterData: true, subtree: true });
+  window.addEventListener('resize', fit);
+  fit();
+}
 
 // Uvítací okno (rozh. 73a): jen při první návštěvě, znovu z odkazu „O simulátoru“ v patičce.
 // ?nowelcome v adrese ho potlačí (testy, projekce).
@@ -361,6 +388,7 @@ function startLevels() {
   document.title = `${level.title} · TCP/IP výukový simulátor`;
   document.body.classList.add(`lvl${levelId}`);
   if (levelId === 4) document.body.classList.add('lvl3');   // úroveň 4 staví na rozvržení úrovně 3
+  $('level-title').dataset.short = level.short ?? '';
   $('level-title').textContent = scenario.title;
   const start = parseHash(location.hash, timeline.steps);
   if (start.model) state.model = start.model;

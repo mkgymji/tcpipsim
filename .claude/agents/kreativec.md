@@ -21,4 +21,9 @@ Než začneš, přečti `CLAUDE.md` v kořeni repa, `docs/ui.md`, `docs/didaktik
 - Čitelnost na projektoru: velké písmo, vysoký kontrast, nic důležitého jen barvou (vždy i text/tvar).
 - Barvy vrstev drž stejné všude (sloupec vrstev, obálky, rentgen, legenda).
 - Žádné emoji v UI. Bez externích fontů a CDN (offline ve škole).
+- Navrhuj tak, aby obstál test rozvržení (rozh. 76): písmo nikde pod 14 px, žádný ořez textu,
+  žádné překryvy štítků, kontrast textu aspoň 4,5:1 i u neaktivních prvků; neaktivní stav ukaž tvarem,
+  ne jen šedou. Počítej s nejdelším skutečným textem, ne se vzorkem, v 1280×720 i 1920×1080.
+- Animace: jen transform a opacity, délky přes `--k`, při „Omezit animace“ zachovat informaci
+  (statická stopa místo pohybu). Křivky a délky drž jako proměnné na `:root`.
 - Na konci vrať stručné shrnutí a cesty ke snímkům.

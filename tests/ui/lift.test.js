@@ -96,7 +96,8 @@ test('rozh. 57: úroveň 2 krok 7 — sloupec je Cyril, nad L2 nic aktivní; kro
   assert.equal(p.dropCol, true);
   assert.equal(v.nodes.PC3.layers[2], 'dropped');
   assert.deepEqual(upperActive(v, 'PC3'), []);
-  assert.equal(dropNote(v), 'cílová …:02 ≠ moje …:03 → zahozeno');
+  assert.equal(dropNote(v), 'cíl …:02 ≠\u00a0moje …:03');
+  assert.equal(dropNote(v, { short: true }), 'pro …:02, já …:03');
   assert.equal(stepFocus(t2.steps[k], v), 'vrstvy');
   const v8 = t2.view(k + 1), p8 = colOf(v8);
   assert.equal(p8.receiver, 'PC2');
@@ -118,7 +119,8 @@ test('rozh. 57: úroveň 3 krok 6 — ARP dotaz zahodil Cyril, jeho sloupec; kro
   const v = t3.view(k), p = colOf(v);
   assert.equal(p.receiver, 'PC3');
   assert.deepEqual(upperActive(v, 'PC3'), []);
-  assert.equal(dropNote(v), 'hledá .1 ≠ moje .30 → zahozeno');
+  assert.equal(dropNote(v), 'hledá .1 ≠\u00a0moje .30');
+  assert.equal(dropNote(v, { short: true }), 'hledá .1, já .30');
   assert.equal(stepFocus(t3.steps[k], v), 'vrstvy');
   const v7 = t3.view(k + 1), p7 = colOf(v7);
   assert.equal(p7.receiver, 'PC2');

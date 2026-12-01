@@ -208,7 +208,7 @@ export function pduFields(top) {
           `IP ${ipAt(b, q + 12)} → ${ipAt(b, q + 16)}, TTL ${b[q + 8]}, protokol ${b[q + 9]}`, true,
           'IP hlavička a prvních 8 B paketu, který router zahodil. Podle ní odesílatel pozná, kterou zprávu router zahodil (tracert tak spáruje sondu s odpovědí).'));
     } else {
-      fields.push(F('icmp.id', 4, 'Identifikátor', 'Identifier · icmp.ident', 16, c + 4, 2, String(u16(b, c + 4)), false, 'Rozliší „relace“ pingu.'),
+      fields.push(F('icmp.id', 4, 'Identifi\u00ADkátor', 'Identifier · icmp.ident', 16, c + 4, 2, String(u16(b, c + 4)), false, 'Rozliší „relace“ pingu.'),
         F('icmp.seq', 5, 'Pořadové číslo', 'Sequence Number · icmp.seq', 16, c + 6, 2, String(u16(b, c + 6)), false, 'Číslo dotazu; odpověď ho zkopíruje.'),
         F('icmp.data', 6, 'Data', 'Data · data', (total - ihl - 8) * 8, c + 8, total - ihl - 8,
           b[c + 8] === 0 ? `${total - ihl - 8} B nul` : `"${DECODE.decode(b.subarray(c + 8, o + total))}" (${total - ihl - 8} B)`, false,
@@ -289,7 +289,7 @@ function l4Blocks(b, c, end, l4, blocks) {
     const qn = q.question.name;
     const qEnd = o + 12 + qn.length + 2 + 4;
     const fields = [
-      F('dns.id', 1, 'Identifikátor', 'Transaction ID · dns.id', 16, o, 2, String(u16(b, o)), true, 'Podle něj klient pozná, ke kterému dotazu odpověď patří.'),
+      F('dns.id', 1, 'Identifi\u00ADkátor', 'Transaction ID · dns.id', 16, o, 2, String(u16(b, o)), true, 'Podle něj klient pozná, ke kterému dotazu odpověď patří.'),
       F('dns.flags', 2, 'Příznaky', 'Flags · dns.flags', 16, o + 2, 2, `${h4(flags)} = ${q.qr ? `odpověď${q.aa ? ', autoritativní (AA)' : ''}${q.rcode ? `, chyba ${q.rcode}` : ', bez chyby'}` : 'standardní dotaz, rekurze vyžádána (RD)'}`, true,
         'QR (dotaz/odpověď), AA (odpovídá server, který zónu spravuje), RD, RA, RCODE (3 = jméno neexistuje).'),
       F('dns.count', 3, 'Počty záznamů', 'Questions / Answer RRs · dns.count.*', 64, o + 4, 8, `otázky ${u16(b, o + 4)}, odpovědi ${u16(b, o + 6)}`, false, 'Kolik je ve zprávě otázek a odpovědí (a dalších sekcí).'),

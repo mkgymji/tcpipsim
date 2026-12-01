@@ -219,8 +219,10 @@ f.onload = async () => {
       check(cs.backgroundColor === 'rgb(255, 226, 138)' && parseFloat(cs.outlineWidth) >= 4, `karta tipu žlutá s rámečkem (${cs.backgroundColor}, ${cs.outlineWidth})`);
       check(w2.getComputedStyle(q('#explain > .stepno'), '::after').content.includes('Sleduj tady'), 'štítek Sleduj tady v záhlaví tipu');
       check(q('#explain > .stepno').getBoundingClientRect().height <= 34, `záhlaví karty na jeden řádek (${Math.round(q('#explain > .stepno').getBoundingClientRect().height)} px)`);
-      const op = +w2.getComputedStyle(q('.left .topo')).opacity;
-      check(op >= 0.8 && op < 1 && +w2.getComputedStyle(q('#info')).opacity < 1, `ostatní panely mírně ztlumené (${op})`);
+      // rozh. 76: ztlumení odbarvením a šedým podkladem, ne průhledností (kontrast textu zůstane)
+      const ft = w2.getComputedStyle(q('.left .topo')).filter;
+      check(/saturate/.test(ft) && /saturate/.test(w2.getComputedStyle(q('#info')).filter) && +w2.getComputedStyle(q('.left .topo')).opacity === 1,
+        `ostatní panely mírně ztlumené bez průhlednosti (${ft})`);
       check(ex.scrollWidth <= ex.clientWidth + 1, 'karta tipu nepřetéká do šířky');
     }
     // předpověď: klik na port, Potvrdit tip, vyhodnocení
@@ -356,7 +358,7 @@ f.onload = async () => {
     w3.location.hash = '#u=3&k=9&m=osi';
     await wait(250);
     check(r3.dataset.stepFocus === 'rentgen' && q3('#info').hasAttribute('data-focus') && q3('#info > h3').textContent.startsWith('Rentgen'), `krok 9 (pole rentgenu): ohnisko rentgen (${r3.dataset.stepFocus})`);
-    check(q3('.tower3.router .tcell.active') && q3('.tower3.router').textContent.includes('Síťová'), 'krok 9: R1 v pruhu média, aktivní L3');
+    check(q3('.tower3.router .tcell.active b')?.textContent === 'L3' && q3('.tower3.router .tcell.active').textContent.includes('Síťová') && q3('.tower3.router .tname')?.textContent === 'R1', 'krok 9: R1 v pruhu média, aktivní L3');
     const fl3 = rect(q3('#nest .float')), tw3 = rect(q3('.tower3.router'));
     check(fl3 && tw3 && fl3.bottom <= tw3.top + 4, `blok sedí na věži routeru (${Math.round(fl3?.bottom)} <= ${Math.round(tw3?.top)})`);
     check(q3('.rt3 tr.hit')?.textContent.includes('192.168.2.0/24'), 'směrovací tabulka R1: vybraný řádek');

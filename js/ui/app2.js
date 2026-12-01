@@ -3,7 +3,7 @@
 // Stav UI (výběr pole, tipy, historie terminálu) nemění simulaci; pohled je vždy z timeline.
 import scn from '../../scenarios/uroven2-adresy.js';
 import { buildLevel2 } from '../scenario/level2.js';
-import { renderStack, esc } from './render.js';
+import { renderStack, esc, fitDropNotes } from './render.js';
 import { topologyHtml, nestHtml, nestCaption, appsHtml, explainHtml2, summaryHtml, xrayHtml, presentTabs,
   XRAY_TABS, termLinesHtml, termTitle } from './render2.js';
 import { tipEvaluator, evalTip } from './tips.js';
@@ -132,7 +132,8 @@ export function createLevel2(host) {
     els.rNow.textContent = now;
     els.rNow.hidden = !now;
     renderStack(els.stackS, sN, model);   // rozhodnutí 49: ve sloupci vrstev „segment“
-    renderStack(els.stackR, rN, model, [], { dropNote: dropHere ? dropNote(v) : '' });
+    renderStack(els.stackR, rN, model, [], { dropNote: dropHere ? dropNote(v) : '', dropNoteShort: dropHere ? dropNote(v, { short: true }) : '' });
+    fitDropNotes(els.stackR);
     const changed = new Set(v.changes.map((r) => r.kind));
     const cap = nestCaption(v, pair, { tip: Boolean(predictAt(cur())?.node) });
     els.cap.textContent = cap.left;

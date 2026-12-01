@@ -5,9 +5,9 @@
 // samostatná simulace ze stavu kroku (level3.whatIf, pískoviště terminálu).
 import scn3 from '../../scenarios/uroven3-smerovani.js';
 import { buildLevel3, whatIf } from '../scenario/level3.js';
-import { renderStack, esc } from './render.js';
+import { renderStack, esc, fitDropNotes } from './render.js';
 import { termLinesHtml, termTitle } from './render2.js';
-import { topologyHtml3, nestHtml3, nestCaption3, mediumHtml3, liftAnchor3, laneEnd3, mediumDevices3, explainHtml3,
+import { topologyHtml3, nestHtml3, nestCaption3, rolesSwapped3, mediumHtml3, liftAnchor3, laneEnd3, mediumDevices3, explainHtml3,
   maskCard, compareCard, tablesCard, probesCard, summaryCard3, xrayHtml3, xrayTarget, currentMessage } from './render3.js';
 import { tipEvaluator, evalTip } from './tips.js';
 import { placeLane, slideFloat, dropNote, columnSwitchLabel, stepPair } from './lift.js';
@@ -92,15 +92,18 @@ export function createLevel3(host, cfg = {}) {
     const sN = v.nodes[pair.sender], rN = v.nodes[pair.receiver];
     els.sName.textContent = sN?.label ?? '';
     els.rName.textContent = rN?.label ?? '';
-    els.sRole.innerHTML = ROLE_S;
+    // role ze skutečné zprávy: odpověď zprava doleva má odesílatele vpravo (rozh. 50, 76)
+    const swap = rolesSwapped3(v, pair);
+    els.sRole.innerHTML = swap ? ROLE_R : ROLE_S;
     const dropHere = v.dropped?.node === pair.receiver && Boolean(pair.dropCol);
-    els.rRole.innerHTML = dropHere ? '· není cíl' : ROLE_R;
+    els.rRole.innerHTML = dropHere ? '· není cíl' : swap ? ROLE_S : ROLE_R;
     const prevV = cur() > 0 ? timeline.view(cur() - 1) : null;
     const now = prevV ? (cfg.switchLabel ?? columnSwitchLabel)(pairOf(prevV), pair, v, rN?.label ?? '') : '';
     els.rNow.textContent = now;
     els.rNow.hidden = !now;
     renderStack(els.stackS, sN, model);   // rozhodnutí 49: ve sloupci vrstev „segment“
-    renderStack(els.stackR, rN, model, [], { dropNote: dropHere ? dropNote(v) : '' });
+    renderStack(els.stackR, rN, model, [], { dropNote: dropHere ? dropNote(v) : '', dropNoteShort: dropHere ? dropNote(v, { short: true }) : '' });
+    fitDropNotes(els.stackR);
     const cap = nestCaption3(v);
     els.cap.textContent = cap.left;
     els.capR.textContent = cap.right;

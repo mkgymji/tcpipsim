@@ -486,7 +486,8 @@ Měřit od iterace 2 na gaze (`performance.now()` v smoke testu).
 | logika UI | `node --test` (`tests/ui/`) | panel Detail pro všechna id × model, texty podle režimu, zakázané zkratky, adresa |
 | stránka | headless Chromium v `tests/run_all.sh` | načtení `index.html` bez chyb |
 | ovládání | headless Chromium, `tests/browser/interact.html` | klávesy, přepnutí modelu s otevřeným panelem, adresa, posuvník, pauza, dialog |
-| vzhled | `chromium --headless --screenshot=…` | ruční kontrola snímků (kreativec, recenzent) |
+| vzhled (automaticky) | headless Chromium, `tests/browser/layout.html` | písmo ≥ 14 px, ořez, překryv, kontrast ≥ 4,5:1 ve všech krocích, úlohách a dialozích, 720p i 1080p (rozh. 76) |
+| vzhled (ručně) | `chromium --headless --screenshot=…` | kontrola snímků (kreativec, recenzent) |
 
 **Runner vektorů** (hotovo: `js/core/harness.js`, test `tests/core/vectors.test.js`). Navíc test, že
 runner pozná změněné očekávání (jiné pole, chybějící přenos, jiná tabulka, událost navíc), platné
@@ -534,6 +535,37 @@ dál kontroluje tvar všech vektorů.
   a štítkem „tip“, zastavení přehrávání na tipu, krok vzad s MAC tabulkou, dvojici Alice -> Cyril,
   výběr pole (buňka štítku, klávesy 1, 1+2 = pole 12, R a čísla i na zaměřeném posuvníku, Enter na
   řádku rentgenu), terminál switche, Esc, „Spustit za mě“, Obnovit (výpisy pryč, historie zůstane).
+- **Test vzhledu (rozh. 76):** `tests/browser/layout.html` načítá simulátor do iframe 1280×720
+  a 1920×1080 (`index.html?nowelcome&r=N#…`, každá úroveň znovu), krokuje šipkou vpřed, animace
+  dokončí (`getAnimations().finish()`) a v každém stavu měří v DOM: (1) **písmo** < 14 px (u SVG
+  přes `getScreenCTM`, jinak krát `transform: scale` předků) a `letter-spacing` < −0,06 em;
+  14 px je tvrdá mez, 15 px mimo husté tabulky (rozh. 53) hlídá ručně recenze; (2) **ořez** —
+  text uříznutý předkem s `overflow: hidden/clip`, „…“ (`text-overflow`), text přes okraj
+  nejbližšího orámovaného předka (počítá se i vnitřní `box-shadow inset` a `outline` se záporným
+  `outline-offset`), text mimo panel, do kterého patří (`PANELS`), mimo okno, vodorovný posuvník
+  u panelu s textem (svislé posouvání panelů je v pořádku); (3) **překryv** — text přes text
+  a plovoucí štítky (`LABELS`) přes text nebo buňky vrstev (`OBSTACLES`); obsah pod překryvnou
+  vrstvou (`OVERLAYS`: dialog, terminál, menu, karta spoje) se nepočítá, výslovně povolené
+  dvojice jsou v `ALLOWED_PAIRS` (blok zprávy × buňky věží v pruhu „U“); (4) **kontrast**
+  < 4,5:1 — barva textu proti pozadí předků se započtením `opacity`, u přechodu/šrafování nejhorší
+  barva; (5) při „Omezit animace“ musí zůstat stopa průchodu vrstvami. Obdélník textu se zmenší
+  na výšku řádku (`line-height`), jinak by hustá sazba hlásila falešné překryvy. Text ve `.vh`
+  (jen pro čtečku) se přeskočí. Stavy: všechny kroky úrovní 1–4 (ISO/OSI; TCP/IP v 720p úrovně 1–3,
+  v 1080p úroveň 1), v 720p v půlce úrovně detail vrstvy L4 a všechny záložky rentgenu, úlohy 1–8,
+  terminál, dialogy. Stejný nález v mnoha stavech je jeden řádek s počtem a prvním místem.
+  Trvá 3–3,5 min na gaze (virtuální čas; čas jde hlavně na vykreslení a měření stavů).
+  **Známá omezení:** pozadí pro kontrast jen z předků (ne ze sourozenců umístěných pod textem)
+  a bez CSS filtrů (`saturate` u ztlumených panelů drží jas, proto nevadí); text v pseudoprvcích
+  (`::before`, `::after`, např. „Sleduj tady“) se neměří; měří se klidový stav po doběhnutí
+  animací, ne průběh ani stavy při najetí myší; překryv hlídá text a vyjmenované štítky, ne
+  grafiku (kabely, šipky); jen Chromium a dvě velikosti okna.
+  Ručně: `chromium --headless --allow-file-access-from-files --virtual-time-budget=3000000
+  --dump-dom file://…/tests/browser/layout.html#rychle&u=3` (`#rychle` = jen 720p, `u=N` jen
+  úroveň, `ulohy`, `navic` = terminál a dialogy). **Výjimka:** do pole `EXCEPTIONS` v testu
+  `[druh, selektor, důvod]` (druh `pismo | orez | prekryv | kontrast`), povolený překryv dvou prvků
+  do `ALLOWED_PAIRS`; prvek uvnitř selektoru se u daného druhu nehlásí. Důvod je povinný a výjimka
+  je rozhodnutí (zapsat do rozhodnuti.md), ne obejití chyby. Nový plovoucí štítek přidej do
+  `LABELS`, novou překryvnou vrstvu do `OVERLAYS`, nový panel do `PANELS`.
 - **Snímky úrovně 2 (iterace 2, opravy):** `tmp/fix2/` (900 i 720 px; tipy `tipNN`, vyhodnocení
   `evalNN`, rentgen, terminál; `mac4.html` = kontrola místa pro 4 řádky MAC tabulky).
 - **Snímky:** `tmp/fix/shot.sh <název> 'k=5&m=tcpip' 1280 720` (stav se zadává adresou), úroveň 2

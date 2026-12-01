@@ -100,7 +100,8 @@ export function mediumHtml(v, pair, { model = 'osi', animate = false, dev = null
   if (dev) {
     const act = anchor.at === 'device' && anchor.node === dev.id ? anchor.layer : null;
     // buňky nesou jméno vrstvy, ne PDU: rámec je jen jeden, ten velký nad věžičkou (kontrola 38, M2)
-    const cell = (num, name) => `<span class="tcell${act === num ? ' active' : ''}" style="--c:var(--L${num});--t:var(--L${num}t)"><b>L${num}</b> ${name}</span>`;
+    const top = dev.type === 'switch' ? 2 : 1;
+    const cell = (num, name) => `<span class="tcell${act === num ? ' active' : ''}${num === top ? ' top' : ''}" style="--c:var(--L${num});--t:var(--L${num}t)"><b>L${num}</b> ${name}</span>`;
     tower = `<div class="tower ${dev.type}${act ? ' act' : ''}" aria-label="${esc(`${dev.label}: ${dev.type === 'switch' ? 'switch, vrstvy L1 a L2' : 'hub, jen vrstva L1'}`)}">
       <span class="tname">${esc(dev.label)}</span>${dev.type === 'switch' ? cell(2, 'Linková') : ''}${cell(1, 'Fyzická')}</div>`;
   }
@@ -151,16 +152,19 @@ export function columnPair(v, pair) {
   return drop ? { ...pair, receiver: drop, dropCol: true } : pair;
 }
 
-/** Věta u L2 zahazujícího uzlu: „cílová …:02 ≠ moje …:03 → zahozeno“ (prostý text). */
-export function dropNote(v) {
+/** Věta u L2 zahazujícího uzlu: „cíl …:02 ≠ moje …:03“ (prostý text, za „≠“ nezlomitelná mezera).
+ *  Zahození říká ⊗ a vzhled řádku. `short`: kratší podoba, když se do úzkého sloupce nevejde
+ *  („pro …:02, já …:03“); vybírá ji fitDropNotes() v render.js podle skutečné šířky (rozh. 76). */
+export function dropNote(v, { short = false } = {}) {
   const d = v?.dropped;
   if (!d) return '';
   const n = v.nodes?.[d.node];
-  const short = (mac) => `…:${String(mac).slice(String(mac).lastIndexOf(':') + 1)}`;
+  const tail = (mac) => `…:${String(mac).slice(String(mac).lastIndexOf(':') + 1)}`;
   // ARP: jen poslední bajt IP (celé adresy jsou v poznámce u bloku), sloupec je úzký
   const oct = (ip) => `.${String(ip).split('.').pop()}`;
-  if (d.kind === 'arp') return `hledá ${oct(d.ip)} ≠ moje ${oct(n?.ip ?? n?.interfaces?.[0]?.ip ?? '?')} → zahozeno`;
-  if (d.dst && d.mac) return `cílová ${short(d.dst)} ≠ moje ${short(d.mac)} → zahozeno`;
+  const mine = d.kind === 'arp' ? oct(n?.ip ?? n?.interfaces?.[0]?.ip ?? '?') : tail(d.mac);
+  if (d.kind === 'arp') return short ? `hledá ${oct(d.ip)}, já ${mine}` : `hledá ${oct(d.ip)} ≠\u00a0moje ${mine}`;
+  if (d.dst && d.mac) return short ? `pro ${tail(d.dst)}, já ${mine}` : `cíl ${tail(d.dst)} ≠\u00a0moje ${mine}`;
   return 'zahozeno';
 }
 

@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="utf-8">
+<title>tcpipsim: test vzhledu</title>
+<!-- Test vzhledu (rozh. 76). Spouští tests/run_all.sh (headless Chromium, --dump-dom).
+     V iframe 1280×720 a 1920×1080 projde všechny kroky úrovní 1–4 (ISO/OSI, v 720p i TCP/IP),
+     úlohy 1–8, otevřený terminál a dialogy a v každém stavu měří v DOM:
+       písmo   viditelný text s vypočtenou velikostí < 14 px (rozh. 53),
+       ořez    text uříznutý rodičem s overflow hidden/clip, „…“ (text-overflow), nebo pod ohybem okna,
+       překryv text přes text, plovoucí štítek přes text nebo přes buňku vrstvy,
+       kontrast barva textu proti efektivnímu pozadí (průhlednost předků) < 4,5:1.
+     Výsledek: prvek pre#result s atributem data-result OK | FAIL.
+     Známá omezení: pozadí pro kontrast se bere jen z předků (ne ze sourozenců umístěných pod textem)
+     a CSS filtry (saturate u ztlumených panelů) se nepočítají; text v pseudoprvcích (::before,
+     ::after, např. „Sleduj tady“) se neměří; měří se klidový stav kroku po doběhnutí animací, ne
+     průběh animace ani stavy při najetí myší; překryv hlídá text a vyjmenované štítky (LABELS,
+     OBSTACLES), ne grafiku (kabely, šipky); jen Chromium a dvě velikosti okna. Ručně: otevřít v Chromiu se
+     --allow-file-access-from-files, výsledek se vypíše do stránky. Ladění: #rychle (jen 720p), #u=3, #ulohy, #navic (lze kombinovat: #rychle&u=3). -->
+<pre id="result" data-result="RUNNING">běží</pre>
+<script>
+// uvítací okno a uložené volby nesmí test ovlivnit
+try {
+  localStorage.setItem('tcpipsim.welcome', '1');
+  localStorage.setItem('tcpipsim.reduceMotion', '0');
+  sessionStorage.removeItem('tcpipsim.tasks');
+} catch { /* bez úložiště */ }
+</script>
+<iframe id="f" width="1280" height="720" style="border:0;display:block"></iframe>
+<script>
+const MIN_FONT = 14;          // rozh. 53: nikde pod 14 px (mimo husté tabulky 15 px hlídá recenze)
+const MIN_CONTRAST = 4.5;     // WCAG AA pro běžný text; platí i pro neaktivní prvky s informací (rozh. 76)
+
+// Výjimky: [druh, selektor, důvod]. Prvek, který selektoru odpovídá (nebo je v něm), se u daného
+// druhu nálezu nehlásí. Každá výjimka musí mít důvod; nová výjimka = rozhodnutí, ne pohodlí.
+const EXCEPTIONS = [
+  ['kontrast', 'svg', 'text v SVG (čísla vrstev v odznacích): pozadí je tvar, ne CSS pozadí; paleta má 4,7–5,8:1 (ui.md)'],
+  ['kontrast', '.termwin .term-b', 'terminál: tmavé pozadí, barvy výpisu ověřené zvlášť (12:1)'],
+  ['orez', '.termwin .term-b', 'terminál: dlouhé řádky výpisu (tracert, show ip route) se nelámou, posun do strany je jako ve skutečném terminálu'],
+  ['pismo', 'svg.b:not(:is(.row.unreached, .row.has-note) svg.b)', 'odznak vrstvy je ikona: vrstvu nese tvar a barva, číslo L1–L7 je doplněk a vedle je vidět název vrstvy (řádky se skrytým názvem mají číslo jako text 14 px); větší číslo se do trojúhelníku L4 nevejde'],
+  ['prekryv', '.ghost-frame', 'průsvitný obrys rámce při animaci, v klidu neviditelný'],
+];
+
+// Plovoucí štítky (absolutně umístěné popisky v topologii, věžích a řádcích vrstev): nesmí ležet
+// přes cizí text ani přes buňky vrstev (OBSTACLES), pokud v nich samy nejsou.
+const LABELS = '.tname, .now-badge, .skipmark, .nodata, .xmark, .netlab, .pc3 > .pill, .arp3 .al, .gw, .ftag, .ftag3, .ttl3, .fr3, .r3pill, .tiptag, .dropnote, .mcap, .tflag, .removed, .leg, .trail, .l1note, .tnet span, .topo .legend';
+const OBSTACLES = '.row, .tcell, .tower3 .cell, .port, .pcbtn, .tdev';
+// Překryvné vrstvy: co je pod nimi, je zakryté záměrně (terminál přes výtah, dialog, menu, karta spoje).
+const OVERLAYS = 'dialog[open], #termwin, .tmenu[open] > ol, .tlinkcard';
+// Panely stránky: text nesmí přesáhnout panel, do kterého patří.
+const PANELS = 'header.top, footer.controls, .left .topo, .left .lift, #explain, #info, #termwin, #ttopo, #tcard, #thints';
+// Povolené dvojice překryvu [selektor A, selektor B, důvod]: jen co je výslovně záměr.
+const ALLOWED_PAIRS = [
+  ['.lane .float', '.tcell, .tower3 > .up, .tower3 > .down', 'blok zprávy u odesílatele či příjemce stojí spodní hranou u aktivní vrstvy (rozh. 38) a zakryje buňky věží v pruhu „U“ ve stejné výšce; u zařízení stojí nad jeho věží (rozh. 48, 52), takže věž, kterou zpráva právě prochází, je vidět'],
+  ['.lane .float .hang', '.medium .mcap', 'poznámka pod blokem (socket, doručení) smí zakrýt popisek „médium (kabel)“ v pruhu; kabel sám zůstane vidět'],
+];
+const allowedPair = (a, b) => ALLOWED_PAIRS.some(([x, y]) => (a.closest(x) && b.closest(y)) || (a.closest(y) && b.closest(x)));
+
+const out = [];               // nálezy { kind, where, sel, text, detail }
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const f = document.getElementById('f');
+const T0 = Date.now();
+let states = 0;
+
+// ---- barvy ----
+function parseColor(s) {
+  const m = /rgba?\(([^)]+)\)/.exec(s ?? '');
+  if (!m) return null;
+  const p = m[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+  return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+}
+// c přes b (obě rgba), výsledek rgba
+function over(c, b) {
+  const a = c.a + b.a * (1 - c.a);
+  if (a === 0) return { r: 0, g: 0, b: 0, a: 0 };
+  const mix = (x, y) => (x * c.a + y * b.a * (1 - c.a)) / a;
+  return { r: mix(c.r, b.r), g: mix(c.g, b.g), b: mix(c.b, b.b), a };
+}
+function lum({ r, g, b }) {
+  const ch = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
+}
+const ratio = (x, y) => { const a = lum(x), b = lum(y); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+const hex = (c) => '#' + [c.r, c.g, c.b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+
+// Barva `c` namalovaná uvnitř prvku el, jak ji uvidí oko: přes pozadí el a všech předků,
+// s průhledností (opacity) předků. `inject` = { el, color }: na prvku el místo jeho pozadí počítat
+// s jinou barvou (nejhorší barva z přechodu/šrafování).
+function paint(w, el, c, inject) {
+  for (let e = el; e; e = e.parentElement) {
+    const cs = gcs(w, e);
+    let bg = parseColor(cs.backgroundColor) ?? { r: 0, g: 0, b: 0, a: 0 };
+    if (inject && inject.el === e) bg = over(inject.color, bg);
+    c = over(c, bg);
+    const op = Number(cs.opacity);
+    if (op < 1) c = { ...c, a: c.a * op };
+  }
+  return over(c, { r: 255, g: 255, b: 255, a: 1 });
+}
+// barvy z background-image (gradient, šrafování) na cestě k prvnímu nepruhlednému pozadí
+function gradientStops(w, el) {
+  const res = [];
+  for (let e = el; e; e = e.parentElement) {
+    const cs = gcs(w, e);
+    if (cs.backgroundImage && cs.backgroundImage !== 'none') {
+      for (const m of cs.backgroundImage.matchAll(/rgba?\([^)]+\)/g)) res.push({ el: e, color: parseColor(m[0]) });
+    }
+    if ((parseColor(cs.backgroundColor)?.a ?? 0) >= 1) break;
+  }
+  return res;
+}
+
+// ---- pomocné ----
+// vypočtené styly se v jednom měření čtou mnohokrát (předkové každého textu): mezipaměť na jedno měření
+let CS = new Map();
+const gcs = (w, e) => { let c = CS.get(e); if (!c) { c = w.getComputedStyle(e); CS.set(e, c); } return c; };
+// Pásy, které přes okraj prvku přeškrtnou text: okraj (border), vnitřní stín (box-shadow inset)
+// a obrys dovnitř (outline se záporným outline-offset). Vrací [nahoře, vpravo, dole, vlevo] v px.
+function bands(acs, half = 1) {
+  const b = ['Top', 'Right', 'Bottom', 'Left'].map((sd) => (acs[`border${sd}Style`] !== 'none' ? parseFloat(acs[`border${sd}Width`]) * half : 0));
+  for (const m of String(acs.boxShadow).matchAll(/rgba?\([^)]*\)\s+([-\d.]+)px\s+([-\d.]+)px\s+([-\d.]+)px\s+([-\d.]+)px\s+inset/g)) {
+    const [x, y, , sp] = m.slice(1).map(Number);
+    b[0] = Math.max(b[0], Math.max(0, y) + sp); b[2] = Math.max(b[2], Math.max(0, -y) + sp);
+    b[3] = Math.max(b[3], Math.max(0, x) + sp); b[1] = Math.max(b[1], Math.max(0, -x) + sp);
+  }
+  const off = parseFloat(acs.outlineOffset) || 0, ow = acs.outlineStyle !== 'none' ? parseFloat(acs.outlineWidth) || 0 : 0;
+  if (ow && off < 0) for (let i = 0; i < 4; i++) b[i] = Math.max(b[i], -off);
+  return b;
+}
+// zvětšení/zmenšení předků (transform: scale) – písmo se pak zobrazí jinak velké
+function scaleOf(w, el) {
+  let k = 1;
+  for (let e = el; e; e = e.parentElement) {
+    const t = gcs(w, e).transform;
+    if (t && t !== 'none') { const m = new w.DOMMatrix(t); k *= Math.hypot(m.a, m.b); }
+  }
+  return k;
+}
+function selOf(el) {
+  const part = (e) => e.tagName.toLowerCase() + (e.id ? `#${e.id}` : '') + [...e.classList].slice(0, 3).map((c) => `.${c}`).join('');
+  const path = [part(el)];
+  for (let e = el.parentElement; e && path.length < 3 && e.tagName !== 'BODY'; e = e.parentElement) {
+    path.unshift(part(e));
+    if (e.id) break;
+  }
+  return path.join(' > ');
+}
+function excepted(kind, el) {
+  return EXCEPTIONS.some(([k, s]) => k === kind && el.closest(s));
+}
+function inter(a, b) {
+  const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+  const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+  return w > 1.5 && h > 1.5 ? { w, h, x: Math.max(a.left, b.left) + w / 2, y: Math.max(a.top, b.top) + h / 2 } : null;
+}
+const clip = (r, c) => ({ left: Math.max(r.left, c.left), right: Math.min(r.right, c.right), top: Math.max(r.top, c.top), bottom: Math.min(r.bottom, c.bottom) });
+const empty = (r) => r.right - r.left < 1 || r.bottom - r.top < 1;
+const contains = (a, b) => a === b || a.contains(b);
+
+function report(kind, where, el, text, detail) {
+  out.push({ kind, where, sel: selOf(el), text: text.replace(/\s+/g, ' ').trim().slice(0, 40), detail });
+}
+
+// ---- měření jednoho stavu ----
+function measure(where) {
+  states++;
+  CS = new Map();
+  const d = f.contentDocument, w = f.contentWindow;
+  const vw = d.documentElement.clientWidth, vh = d.documentElement.clientHeight;
+  const modal = d.querySelector('dialog[open]');
+  const scope = modal ?? d.body;
+  const overlays = [...d.querySelectorAll(OVERLAYS)].filter((o) => o.checkVisibility());
+  const layer = (el) => overlays.find((o) => o.contains(el)) ?? null;
+
+  // 1) textové uzly a jejich viditelné obdélníky
+  const texts = [];
+  const tw = d.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+  const range = d.createRange();
+  for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+    if (!n.textContent.trim()) continue;
+    const el = n.parentElement;
+    if (!el || el.closest('script, style, title, option, defs, symbol, .vh')) continue;   // .vh = jen pro čtečku
+    if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    range.selectNodeContents(n);
+    // obdélníky řádků zmenšené na výšku řádku (line-height): obdélník písma je vyšší než řádek,
+    // při husté sazbě by se jinak „překrývaly“ i řádky, které se ve skutečnosti nedotýkají
+    const lh = parseFloat(gcs(w, el).lineHeight);
+    const rects = [...range.getClientRects()].filter((x) => x.width >= 1 && x.height >= 1).map((x) => {
+      const s = lh && x.height > lh ? (x.height - lh) / 2 : 0;
+      return { left: x.left, right: x.right, top: x.top + s, bottom: x.bottom - s };
+    });
+    if (!rects.length) continue;
+    const r = { left: Math.min(...rects.map((x) => x.left)), right: Math.max(...rects.map((x) => x.right)),
+      top: Math.min(...rects.map((x) => x.top)), bottom: Math.max(...rects.map((x) => x.bottom)) };
+    texts.push({ n, el, r, rects, text: n.textContent });
+  }
+
+  const seen = new Set();   // jeden nález na prvek a druh
+  const once = (kind, el) => { const k = kind + '|' + selOf(el) + '|' + el.textContent.slice(0, 30); if (seen.has(k)) return false; seen.add(k); return true; };
+
+  for (const t of texts) {
+    const { el, r } = t;
+    const cs = gcs(w, el);
+    // ---- písmo ----
+    let fs = parseFloat(cs.fontSize);
+    if (el instanceof w.SVGElement) fs *= el.getScreenCTM()?.a ?? 1;
+    else fs *= scaleOf(w, el);
+    if (fs < MIN_FONT - 0.05 && !excepted('pismo', el) && once('pismo', el)) report('pismo', where, el, t.text, `${Math.round(fs * 10) / 10} px`);
+    // příliš stažené písmo (letter-spacing pod −0,06 em) se čte jako menší (rozh. 76)
+    const ls = parseFloat(cs.letterSpacing);
+    if (ls < -0.06 * parseFloat(cs.fontSize) - 0.01 && !excepted('pismo', el) && once('pismo-ls', el)) report('pismo', where, el, t.text, `letter-spacing ${ls} px (< −0,06 em)`);
+
+    // ---- ořez a viditelná část ----
+    let vis = { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+    let clipped = null;
+    for (let a = el; a && a !== d.documentElement; a = a.parentElement) {
+      const acs = gcs(w, a);
+      if (acs.textOverflow === 'ellipsis' && a.scrollWidth > a.clientWidth + 1 && /hidden|clip/.test(acs.overflowX)) { clipped = `zkráceno „…“ (${a.scrollWidth} > ${a.clientWidth} px)`; break; }
+      if (acs.overflowX === 'visible' && acs.overflowY === 'visible') continue;
+      const ar = a.getBoundingClientRect();
+      const box = { left: ar.left + a.clientLeft, top: ar.top + a.clientTop, right: ar.left + a.clientLeft + a.clientWidth, bottom: ar.top + a.clientTop + a.clientHeight };
+      const hx = /hidden|clip/.test(acs.overflowX), hy = /hidden|clip/.test(acs.overflowY);
+      if (hx && (vis.left < box.left - 1.5 || vis.right > box.right + 1.5)) { clipped = `uříznuto do šířky v ${selOf(a)}`; break; }
+      if (hy && (vis.top < box.top - 1.5 || vis.bottom > box.bottom + 1.5)) { clipped = `uříznuto do výšky v ${selOf(a)}`; break; }
+      vis = clip(vis, box);
+    }
+    // text přetéká rámeček (nejbližší předek s okrajem), i když ho nic neořízne: okraj ho přeškrtne
+    // (legenda fieldsetu sedí na okraji záměrně; vložené prvky s okrajem se lámou do řádků; SVG má vlastní geometrii)
+    if (!clipped && !empty(vis) && !el.closest('legend, svg')) {
+      for (let a = el; a && a !== d.body; a = a.parentElement) {
+        const acs = gcs(w, a);
+        if (acs.display === 'inline') continue;
+        // sloučené okraje tabulky (border-collapse) patří buňce jen napůl
+        const half = /table-cell|table-row/.test(acs.display) && gcs(w, a.closest('table') ?? a).borderCollapse === 'collapse' ? 0.5 : 1;
+        const bw = bands(acs, half);
+        if (bw.some((x) => x >= 1)) {
+          const ar = a.getBoundingClientRect();
+          const inner = { left: ar.left + bw[3], right: ar.right - bw[1], top: ar.top + bw[0], bottom: ar.bottom - bw[2] };
+          const tv = vis;
+          if (tv.left < inner.left - 1.5 || tv.right > inner.right + 1.5 || tv.top < inner.top - 1.5 || tv.bottom > inner.bottom + 1.5) {
+            clipped = `přetéká přes okraj ${selOf(a)}`;
+          }
+          break;
+        }
+        if (/absolute|fixed/.test(acs.position)) break;   // umístěný štítek mimo rámeček: hlídá překryv
+      }
+    }
+    // text přesahuje panel, do kterého patří (blok zprávy přes ovládací lištu apod.)
+    const panel = el.closest(PANELS);
+    if (!clipped && !empty(vis) && panel && !layer(el)) {
+      const pr = panel.getBoundingClientRect();
+      if (vis.top < pr.top - 1.5 || vis.bottom > pr.bottom + 1.5 || vis.left < pr.left - 1.5 || vis.right > pr.right + 1.5) clipped = `přesahuje panel ${selOf(panel)}`;
+    }
+    if (!clipped && !empty(vis) && (vis.bottom > vh + 1 || vis.right > vw + 1)) clipped = 'mimo okno (pod ohybem)';
+    if (clipped && !excepted('orez', el) && once('orez', el)) report('orez', where, el, t.text, clipped);
+    t.vis = empty(vis) ? null : vis;
+
+    // ---- kontrast ----
+    if (!excepted('kontrast', el) && t.vis) {
+      const col = parseColor(el instanceof w.SVGElement ? cs.fill : cs.color);
+      if (col) {
+        let worst = ratio(paint(w, el, col), paint(w, el, { r: 0, g: 0, b: 0, a: 0 }));
+        for (const g of gradientStops(w, el)) {
+          worst = Math.min(worst, ratio(paint(w, el, col, g), paint(w, el, { r: 0, g: 0, b: 0, a: 0 }, g)));
+        }
+        if (worst < MIN_CONTRAST - 0.005 && once('kontrast', el)) {
+          report('kontrast', where, el, t.text, `${worst.toFixed(2)}:1 (text ${hex(paint(w, el, col))} na ${hex(paint(w, el, { r: 0, g: 0, b: 0, a: 0 }))})`);
+        }
+      }
+    }
+  }
+
+  // ---- vodorovný posuvník u panelu s textem (text se má zalomit, ne ujíždět do strany) ----
+  for (const sc of scope.querySelectorAll('*')) {
+    if (sc.scrollWidth <= sc.clientWidth + 1 || !sc.clientWidth) continue;
+    const ox = gcs(w, sc).overflowX;
+    if (!/auto|scroll/.test(ox) || excepted('orez', sc) || !sc.checkVisibility()) continue;
+    if (once('orez', sc)) report('orez', where, sc, sc.textContent, `vodorovný posuvník (${sc.scrollWidth} > ${sc.clientWidth} px)`);
+  }
+
+  // ---- překryv: text přes text ----
+  const vt = texts.filter((t) => t.vis && !excepted('prekryv', t.el));
+  for (let i = 0; i < vt.length; i++) {
+    for (let j = i + 1; j < vt.length; j++) {
+      const a = vt[i], b = vt[j];
+      if (a.el === b.el || layer(a.el) !== layer(b.el) || allowedPair(a.el, b.el)) continue;
+      if (!inter(a.vis, b.vis)) continue;
+      // přesně po řádcích (víceřádkový text má obdélník přes celou šířku)
+      let hit = null;
+      for (const x of a.rects) { for (const y of b.rects) { hit = inter(clip(x, a.vis), clip(y, b.vis)); if (hit) break; } if (hit) break; }
+      if (!hit || hit.w < 3 || hit.h < 3) continue;
+      if (once('prekryv', a.el)) report('prekryv', where, a.el, a.text, `text přes text „${b.text.trim().slice(0, 25)}“ (${selOf(b.el)})`);
+    }
+  }
+  // ---- překryv: plovoucí štítek přes cizí text nebo buňku vrstvy ----
+  const labels = [...scope.querySelectorAll(LABELS)].filter((l) => l.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !excepted('prekryv', l));
+  const obst = [...scope.querySelectorAll(OBSTACLES)].filter((o) => o.checkVisibility({ opacityProperty: true }));
+  for (const l of labels) {
+    const lr = l.getBoundingClientRect();
+    if (lr.width < 1) continue;
+    const ly = layer(l);
+    for (const t of vt) {
+      if (contains(l, t.el) || t.el.contains(l) || layer(t.el) !== ly || allowedPair(l, t.el)) continue;
+      if (!t.rects.some((x) => inter(lr, clip(x, t.vis)))) continue;
+      if (once('prekryv', l)) report('prekryv', where, l, l.textContent, `štítek přes text „${t.text.trim().slice(0, 25)}“ (${selOf(t.el)})`);
+    }
+    for (const o of obst) {
+      if (contains(o, l) || l.contains(o) || layer(o) !== ly || allowedPair(l, o)) continue;
+      const hit = inter(lr, o.getBoundingClientRect());
+      if (hit && hit.w > 3 && hit.h > 3 && once('prekryv', l)) report('prekryv', where, l, l.textContent, `štítek přes ${selOf(o)}`);
+    }
+    for (const m of labels) {
+      if (m === l || contains(l, m) || m.contains(l) || layer(m) !== ly || allowedPair(l, m)) continue;
+      const hit = inter(lr, m.getBoundingClientRect());
+      if (hit && hit.w > 3 && hit.h > 3 && once('prekryv', l)) report('prekryv', where, l, l.textContent, `štítek přes štítek „${m.textContent.trim().slice(0, 25)}“`);
+    }
+  }
+}
+
+// ---- průchod stavů ----
+let loadNo = 0;
+function load(hash, [wd, ht]) {
+  f.width = wd; f.height = ht;
+  return new Promise((res) => {
+    f.onload = async () => { f.onload = null; await wait(150); res(); };
+    f.src = `../../index.html?nowelcome&r=${++loadNo}#${hash}`;
+  });
+}
+// animace doběhnou hned (měří se klidový stav kroku)
+async function settle() {
+  await wait(40);
+  for (let i = 0; i < 3; i++) {
+    for (const a of f.contentDocument.getAnimations()) { try { a.finish(); } catch { /* nekonečná */ } }
+    await wait(20);
+  }
+}
+
+async function walkLevel(lvl, model, vp) {
+  await load(`${lvl === 1 ? '' : `u=${lvl}&`}k=0&m=${model}`, vp);
+  await settle();
+  const d = f.contentDocument, w = f.contentWindow;
+  if (d.documentElement.dataset.core !== 'ok') { out.push({ kind: 'chyba', where: `u${lvl}`, sel: '', text: 'jádro nenaběhlo', detail: '' }); return; }
+  const last = Number(d.getElementById('slider').max);
+  for (let k = 0; k <= last; k++) {
+    if (k > 0) {
+      d.body.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      await settle();
+    }
+    measure(`${vp[0]}×${vp[1]} úroveň ${lvl} ${model} krok ${d.getElementById('prog-label').textContent.match(/Krok (\S+)/)?.[1] ?? k}`);
+  }
+  if (model !== 'osi' || vp[1] !== 720) return;   // doplňkové stavy jen v 720p (nejtěsnější rozvržení, čas běhu)
+  // doplňkové stavy v půlce scénáře: detail vrstvy (klik na řádek L4) a další záložky rentgenu
+  const sl = d.getElementById('slider');
+  sl.value = String(Math.floor(last / 2));
+  sl.dispatchEvent(new w.Event('input', { bubbles: true }));
+  await settle();
+  const tag = `${vp[0]}×${vp[1]} úroveň ${lvl} krok ${d.getElementById('prog-label').textContent.match(/Krok (\S+)/)?.[1]}`;
+  d.querySelector('#stack-sender .row[data-layer="L4"]')?.click();
+  await settle();
+  measure(`${tag}, detail vrstvy L4`);
+  for (const tab of [...d.querySelectorAll('#info .xtab:not(.on)')].map((x) => x.dataset.xtab)) {
+    d.querySelector(`#info .xtab[data-xtab="${tab}"]`)?.click();
+    await settle();
+    measure(`${tag}, rentgen ${tab}`);
+  }
+}
+
+async function walkTask(no, vp) {
+  await load(`uloha=${no}&seed=1`, vp);
+  await settle();
+  const d = f.contentDocument;
+  const where = `${vp[0]}×${vp[1]} úloha ${no}`;
+  measure(where);
+  const click = async (s) => { const b = d.querySelector(s); if (!b) return false; b.click(); await settle(); return true; };
+  if (no === 1) {
+    // dialog IPv4 u Alice (Alice je vybraná po načtení)
+    if (await click('[data-act="ipv4"]')) { measure(`${where}, dialog IPv4`); d.querySelector('#tdlg')?.close(); await settle(); }
+    // nápovědy (i zamčená) a karta spoje
+    if (await click('[data-cable]')) { measure(`${where}, karta spoje`); await click('[data-cable]'); }
+  }
+  if (no === 7 && await click('[data-pick="PRT1"]') && await click('[data-act="printer"]')) {
+    measure(`${where}, dialog tiskárny`); d.querySelector('#tdlg')?.close(); await settle();
+  }
+  if (no === 2) {
+    // terminál s výpisem
+    const inp = d.getElementById('term-input');
+    if (inp) {
+      inp.value = 'ipconfig /all';
+      inp.dispatchEvent(new f.contentWindow.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await settle();
+      measure(`${where}, terminál po ipconfig /all`);
+    }
+  }
+}
+
+async function extras(vp) {
+  const tag = `${vp[0]}×${vp[1]}`;
+  // terminál otevřený nad výtahem (úroveň 3 konzole R1, úroveň 4 Linux)
+  await load('u=3&k=9&m=osi&t=R1&c=enable&c=show%20ip%20route', vp); await settle();
+  measure(`${tag} úroveň 3 krok 9, konzole R1`);
+  await load('u=4&k=21&m=osi&t=SRV1&c=ss%20-tan', vp); await settle();
+  measure(`${tag} úroveň 4 krok 21, terminál SRV1`);
+  // kontrolní otázky (rozbalené odpovědi) a uvítací okno
+  let d = f.contentDocument;
+  d.getElementById('btn-questions').click();
+  d.querySelectorAll('#q-list details').forEach((x) => { x.open = true; });
+  await settle();
+  measure(`${tag} kontrolní otázky`);
+  d.getElementById('questions').close();
+  d.getElementById('btn-about').click(); await settle();
+  measure(`${tag} uvítací okno`);
+  d.getElementById('welcome').close();
+  // Omezit animace: krok 1 -> 2 (L7 -> L4 přes L6, L5) (průchod vrstvami musí zůstat vidět)
+  await load('k=1&m=osi', vp);
+  d = f.contentDocument;
+  d.getElementById('btn-motion').click();
+  d.body.dispatchEvent(new f.contentWindow.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+  await settle();
+  measure(`${tag} úroveň 1 krok 2, omezené animace`);
+  // průchod vrstvami (L5 -> L6 -> L7) nesmí s omezenými animacemi zmizet: statická stopa (rozh. 76)
+  const trace = [...d.querySelectorAll('.row .pass')].filter((x) => +f.contentWindow.getComputedStyle(x).opacity > 0.5);
+  if (!trace.length) out.push({ kind: 'animace', where: `${tag} úroveň 1 krok 2`, sel: '.row .pass', text: 'průchod vrstvami', detail: 'při „Omezit animace“ chybí stopa prošlých řádků' });
+  d.getElementById('btn-motion').click();
+}
+
+(async () => {
+  try {
+    // ruční ladění: #rychle = jen 720p; #u=3 = jen úroveň 3; #ulohy = jen úlohy; #navic = terminál a dialogy
+    const opt = new URLSearchParams(location.hash.slice(1));
+    const vps = opt.has('rychle') ? [[1280, 720]] : [[1280, 720], [1920, 1080]];
+    const only = opt.has('u') || opt.has('ulohy') || opt.has('navic');
+    for (const vp of vps) {
+      for (const lvl of [1, 2, 3, 4]) {
+        if (only && Number(opt.get('u')) !== lvl) continue;
+        await walkLevel(lvl, 'osi', vp);
+        // TCP/IP: v 720p úrovně 1–3 (úroveň 4 má stejné rozvržení sloupců jako 3), v 1080p úroveň 1 (čas běhu)
+        if ((vp[1] === 720 && lvl < 4) || lvl === 1) await walkLevel(lvl, 'tcpip', vp);
+      }
+      if (!only || opt.has('ulohy')) for (let no = 1; no <= 8; no++) await walkTask(no, vp);
+      if (!only || opt.has('navic')) await extras(vp);
+    }
+  } catch (e) {
+    out.push({ kind: 'chyba', where: 'test', sel: '', text: String(e?.stack ?? e).slice(0, 300), detail: '' });
+  }
+  // shrnutí: stejný nález (druh + prvek + text) v mnoha stavech = jeden řádek s počtem a prvním místem
+  const groups = new Map();
+  for (const x of out) {
+    const k = `${x.kind}|${x.sel}|${x.text}|${x.detail.replace(/[\d.]+(:1| px)/, '')}`;
+    if (!groups.has(k)) groups.set(k, { ...x, n: 0 });
+    groups.get(k).n++;
+  }
+  const kinds = {};
+  for (const g of groups.values()) kinds[g.kind] = (kinds[g.kind] ?? 0) + 1;
+  const lines = [...groups.values()].map((g) => `FAIL ${g.kind}: ${g.where} | ${g.sel} | „${g.text}“ | ${g.detail}${g.n > 1 ? ` | (${g.n}× stavů)` : ''}`);
+  const sum = `stavů ${states}, nálezů ${out.length} (různých ${groups.size}: ${Object.entries(kinds).map(([k, v]) => `${k} ${v}`).join(', ') || 'žádný'}), ${Math.round((Date.now() - T0) / 1000)} s`;
+  const el = document.getElementById('result');
+  el.textContent = [...lines, sum].join('\n');
+  el.dataset.result = out.length ? 'FAIL' : 'OK';
+})();
+</script>
+</html>

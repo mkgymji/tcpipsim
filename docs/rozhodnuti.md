@@ -335,3 +335,66 @@ po `CLAUDE.md` a před svými dokumenty; při rozporu s jiným dokumentem platí
     skutečný `cmd.exe` Tabem doplňuje jen názvy souborů, ne příkazy (PowerShell příkazy doplňuje); pro výuku
     návyku „piš začátek a Tab“ je to užitečnější a miskoncepci to nevytváří. Shift+Tab dál přesouvá fokus
     (přístupnost). Kód `js/cli/complete.js`, testy `tests/core/complete.test.js` a interact.html.
+
+## 2026-12-01 — vzhled bez ořezů, malého písma, překryvů a slabého kontrastu
+
+76. **Vzhled hlídá automatický test** `tests/browser/layout.html` (v `tests/run_all.sh`). V iframe
+    1280×720 a 1920×1080 projde všechny kroky úrovní 1–4 (ISO/OSI; TCP/IP v 720p úrovně 1–3, v 1080p
+    úroveň 1), v 720p v půlce každé úrovně detail vrstvy L4 a všechny záložky rentgenu, úlohy 1–8, terminál,
+    dialogy (IPv4 u Alice, tiskárna, karta spoje, kontrolní otázky, uvítací okno) a krok s „Omezit
+    animace“. Hlásí s místem (úroveň, krok, selektor, text): **písmo** pod 14 px (i po `transform:
+    scale` předků) a `letter-spacing` pod −0,06 em, **ořez** (overflow hidden, „…“, text přes okraj
+    rámečku včetně vnitřního stínu a obrysu dovnitř, pod ohybem okna, vodorovný posuvník u panelu
+    s textem), **překryv** (text přes text, plovoucí štítek přes text nebo buňku vrstvy) a **kontrast**
+    pod 4,5:1 (barva textu proti pozadí s průhledností předků, u šrafování nejhorší barva).
+    **14 px je tvrdá mez testu; 15 px z rozh. 53 zůstává cílem mimo husté tabulky** (hlídá ruční
+    kontrola); kde 15 px jde bez potíží, má 15 px. Výjimky jsou v testu vyjmenované i s důvodem:
+    číslo v odznaku vrstvy `svg.b` jen tam, kde je vedle vidět název vrstvy (v řádcích „sem nic
+    nedorazí“ a se zahozením je číslo vrstvy textem 14 px); tmavý terminál. Povolené dvojice překryvu: blok zprávy
+    u odesílatele či příjemce smí zakrýt buňky věží ve stejné výšce (rozh. 38; u zařízení stojí
+    nad jeho věží, rozh. 48, 52) a poznámka pod blokem popisek „médium (kabel)“; jiné překryvy
+    bloku test hlídá. Text nesmí přesáhnout svůj panel (dřív blok v úrovni 2 v kroku 7 zasahoval
+    do ovládací lišty; věta o zahození nad blokem je v 720p skrytá, údaj je v řádku L2, v kartě
+    Cyrila i ve vysvětlivce). Na a598a93 test našel 423 různých nálezů (7 630 výskytů
+    v 353 stavech: kontrast 115, písmo 107, překryv 106, ořez 94, animace 1), po opravách 0
+    (běžná sada má kvůli času běhu 318 stavů, bez TCP/IP úrovně 4).
+    Proč: zkušební recenze podle cizích pravidel (impeccable, Emil Kowalski) ukázala, že rozh. 53
+    a 54 se při ručních kontrolách snímků porušují. Opravy:
+    (a) **Řádek L4 „Transportní / segment“** v úzkých sloupcích úrovní 2 a 3: stopa L4 je vyšší
+    (1,7fr, ve sloupcích vrstev i v pruhu „U“), písmo se nezmenšuje; aktivní vrstva má v nízkých
+    řádcích silný okraj jen po stranách. Přeskočená L4 (ICMP) má „bez portů“ jako PDU řádku,
+    zahozená vrstva „⊗ zahodil“. Věta u zahazujícího uzlu „cíl …:02 ≠ moje …:03“ (za „≠“ pevná
+    mezera); když se do sloupce nevejde, kratší „pro …:02, já …:03“ (ARP: „hledá .1 ≠ moje .30“ /
+    „hledá .1, já .30“), vybírá se podle skutečné šířky.
+    (b) **Písmo nikde pod 14 px** (štítek „Teď Bob“ 15 px, „sem nic nedorazí“, ARP štítek,
+    nadpisy bloků detailu, malé texty dialogů, `kbd`, `<small>` obecně `max(14px, .83em)`).
+    Patička 14 px: „© 2026 Michal Kočer · MIT · CC BY 4.0 · O simulátoru“ (licence v patičce
+    zůstává, Michal); plné odkazy (licence, zdrojový kód, „Pro učitele“) jsou v uvítacím okně.
+    (c) **Popis úrovně v záhlaví** bez „…“: celý, když se nevejde, krátká podoba (`short`
+    v `js/levels.js`, např. „ping přes R1“), když ani ta, skryje se; celý zůstane v tooltipu
+    tlačítka úrovně (main.js měří při změně textu a velikosti okna).
+    (d) **Kontrast:** ztlumení panelů mimo ohnisko (rozh. 56b) už není průhledností (barevný text
+    na tónu vrstvy klesl na 3,5:1), ale šedým podkladem, světlejším čárkovaným okrajem
+    a odbarvením (`saturate`, drží jas). Terminál (`#termwin`) se v krocích ani v úlohách
+    neztlumuje. Neaktivní tlačítka mají text `--muted` (7:1) a čárkovaný rámeček, zamčená
+    nápověda dál říká „zamčeno“. Sloupec „sem nic nedorazí“, nezúčastněné PC v úrovni 4
+    a odcházející hlavička bez průhlednosti pod 0,9.
+    (e) **Překryvy v úrovni 3 a 4:** věže mají ve všech buňkách názvy vrstev; jméno zařízení
+    (SW1, R1, SW2) je pod věží v řadě s popisky rozhraní, které odpovídají skutečné straně (SRV1 →
+    Alice: vlevo Gi0/1). „starý / nový rámec“ jen v šířce úseku kabelu (v úrovni 4 v úzkém úseku
+    jen „starý“ / „nový“); štítky rámce na kabelu v topologii mají šipku směru vně textu a směr
+    i pro čtečku, „ztracen“ má i křížek a čárkovaný okraj. Karty PC mají místo pro štítek ARP
+    a štítky „odesílatel / přijal“; tabulky v pravém panelu se lámou (bity masky po bajtech,
+    zvýrazněné řádky mají místo pro vnitřní stín); záhlaví karty tipu se vejde na řádek; legenda
+    úrovně 2 nesahá pod popisek kabelu. Pásek bitů v úrovni 3 dědil omylem `.r3` (sloupec karty
+    routeru). Role sloupců v úrovni 3 podle skutečné zprávy (Echo Reply Bob → Alice: Alice vlevo
+    je příjemce, rozh. 50).
+    (f) **Animace:** křivky jako proměnné `--ease-out`, `--ease-move`, `--ease-in` na `:root`;
+    „tip-pop“ a pulz štítku „Teď Bob“ se násobí `--k` (rychlost) a pauza je zmrazí, pulz je
+    střídmější (1,08); odcházející hlavička se nezmenšuje. Při „Omezit animace“ (i OS) zůstane
+    průchod vrstvami jako statická stopa: plný obrys prošlých řádků a pořadí se šipkou („1 ↓“)
+    vně řádku (čárkování v řádcích znamená „čeká“).
+    (g) **1920×1080:** stránka se zatím neškáluje; test v 1080p prochází. O škálování rozhodne
+    Michal po zkoušce na projektoru.
+    Nová výjimka v testu = rozhodnutí, ne pohodlí; postup a známá omezení testu v `docs/VYVOJ.md`
+    kap. 8.

@@ -47,7 +47,7 @@ function pcCard(v, id, ui) {
   return `<div class="pc3 a-${id}${inPair ? ' pair' : ''}${ui.selected === id ? ' sel' : ''}${v.focus?.node === id ? ' act' : ''}">
     <button type="button" class="pcbtn" data-node="${id}" aria-label="${esc(`${n.label}, IP ${n.ip}/${n.prefix}${gw ? `, brána ${n.gateway ?? 'žádná'}` : ''}, MAC ${n.mac}. Klik: terminál`)}">
     <span class="pchead"><svg aria-hidden="true"><use href="#ico-pc"/></svg><span class="nm">${esc(n.label)}</span></span>
-    <span class="ip">${ipHtml(n.ip)}</span><span class="mac">MAC <span class="dim">…:</span><b>${esc(n.mac.split(':').at(-1))}</b></span>${gw ? `<span class="gw${gwChanged ? ' new' : ''}">${gw}</span>` : ''}${arp}</button>
+    <span class="ip">${ipHtml(n.ip)}</span><span class="mac">MAC <span class="dim">…:</span><b>${esc(n.mac.split(':').at(-1))}</b></span>${gw ? `<span class="gw${gwChanged ? ' new' : ''}${String(n.gateway ?? '').length > 11 ? ' long' : ''}">${gw}</span>` : ''}${arp}</button>
     ${pill ? `<span class="pill ${pill}">${PILL[pill]}</span>` : ''}
     ${ui.selected === id ? `<button type="button" class="btn tiny-txt" data-term="${id}">Terminál <kbd>F2</kbd></button>` : ''}</div>`;
 }
@@ -107,8 +107,9 @@ export function wire3(v, link, area, leftNode, tip = false) {
     const p = w.pdu.payload;
     const what = p?.proto === 'arp' ? 'ARP' : 'rámec';
     const ttl = p?.proto === 'ipv4' && !tip ? `<span class="ttl3">TTL ${p.h.ttl}</span>` : '';   // tip 13: TTL nic neprozradí
-    tag = w.lost ? '<span class="ftag3 lost">✕ ztracen</span>'
-      : `<span class="ftag3 ${toRight ? 'r' : 'l'}${p?.proto === 'arp' ? ' arp' : ''}">${toRight ? '' : '◀ '}${what}${toRight ? ' ▶' : ''}</span>${ttl}`;
+    // směr ukazuje šipka z CSS vedle štítku (rozh. 76: štítek se šipkou v textu byl širší než krátký kabel)
+    tag = w.lost ? '<span class="ftag3 lost">ztracen<span class="vh"> na kabelu</span></span>'
+      : `<span class="ftag3 ${toRight ? 'r' : 'l'}${p?.proto === 'arp' ? ' arp' : ''}">${what}<span class="vh"> jede ${toRight ? 'doprava' : 'doleva'}</span></span>${ttl}`;
   }
   return `<div class="w3 ${area}${w && bitsOnL1(v) ? ' on' : ''}" data-link="${link}"><span class="cable"></span>${tag}</div>`;
 }
@@ -207,13 +208,14 @@ export function mediumHtml3(v, pair, { model = 'osi', animate = false } = {}) {
     let inner = '<span class="cable" aria-hidden="true"></span>';
     if (where?.seg === s) {
       const travel = animate && p.form === 'wire' ? ` anim-travel${where.dir === 'l' ? '-l' : ''}` : '';
-      inner += `<span class="ribbon r3${travel}" data-dir="${where.dir}">${where.dir === 'l' ? '<i aria-hidden="true">◀</i>' : ''}<span class="lab">L1</span><span class="bv">${bitString(p.bytes, 6)}…</span>${where.dir === 'r' ? '<i aria-hidden="true">▶</i>' : ''}</span>`;
+      // směr ukazuje šipka z CSS vedle pásku (rozh. 76: pásek se musí vejít do krátkého úseku kabelu)
+      inner += `<span class="ribbon r3 to-${where.dir}${travel}" data-dir="${where.dir}"><span class="lab">L1</span><span class="bv">${bitString(p.bytes, 4)}…</span></span>`;
     } else if (!bits && s === 0 && nSeg === 1) inner += '<span class="mcap">médium (kabel)</span>';
     // u routeru: starý rámec (zahozen) vlevo, nový rámec vpravo (rozhodnutí 48)
     const left = devs[s], right = devs[s - 1];
     const atR = anchor.node === hop?.node;
-    if (hop && left === hop.node && ((atR && anchor.layer === 3) || (hop.out && atR))) inner += '<span class="fr3 old">starý rámec<small>zahozen</small></span>';
-    if (hop && right === hop.node && hop.out && (atR || (anchor.at === 'wire' && anchor.from === hop.node))) inner += '<span class="fr3 new">nový rámec</span>';
+    if (hop && left === hop.node && ((atR && anchor.layer === 3) || (hop.out && atR))) inner += '<span class="fr3 old">starý <span class="w">rámec</span><small>zahozen</small></span>';
+    if (hop && right === hop.node && hop.out && (atR || (anchor.at === 'wire' && anchor.from === hop.node))) inner += '<span class="fr3 new">nový <span class="w">rámec</span></span>';
     cells.push(`<div class="mseg${where?.seg === s ? ' on' : ''}" style="grid-column:${2 * s + 1}">${inner}</div>`);
   }
   devs.forEach((id, k) => {
@@ -222,10 +224,21 @@ export function mediumHtml3(v, pair, { model = 'osi', animate = false } = {}) {
     const act = anchor.at === 'device' && anchor.node === id ? anchor.layer : null;
     const names = { 3: 'Síťová', 2: 'Linková', 1: 'Fyzická' };
     let t = '';
-    for (let L = top; L >= 1; L--) t += `<span class="tcell${act === L ? ' active' : ''}" style="${cssVars(L)}"><b>L${L}</b> ${names[L]}</span>`;
-    const arrows = n.type === 'router' ? `<i class="up" aria-hidden="true">▲</i><i class="down" aria-hidden="true">▼</i><span class="leg l">${esc(n.interfaces[0].name)}</span><span class="leg r">${esc(n.interfaces[1].name)}</span>` : '';
+    for (let L = top; L >= 1; L--) t += `<span class="tcell${act === L ? ' active' : ''}${L === top ? ' top' : ''}" style="${cssVars(L)}"><b>L${L}</b> ${names[L]}</span>`;
+    // rozhraní podle skutečné strany: vlevo to, které vede k levému sousedovi na cestě (rozh. 76;
+    // SRV1 -> Alice má vlevo síť 2 = Gi0/1). Mimo cestu (tip se všemi zařízeními) pořadí z topologie.
+    const ifToward = (nb) => {
+      const l = nb && Object.values(v.links).find((x) => (x.a.node === id && x.b.node === nb) || (x.b.node === id && x.a.node === nb));
+      return l ? (l.a.node === id ? l.a.if : l.b.if) : null;
+    };
+    const pi = path.indexOf(id);
+    const ifL = (pi > 0 && ifToward(path[pi - 1])) || n.interfaces[0].name;
+    const ifR = (pi >= 0 && ifToward(path[pi + 1])) || n.interfaces.find((x) => x.name !== ifL)?.name || n.interfaces[1].name;
+    const arrows = n.type === 'router' ? `<i class="up" aria-hidden="true">▲</i><i class="down" aria-hidden="true">▼</i><span class="leg l">${esc(ifL)}</span><span class="leg r">${esc(ifR)}</span>` : '';
+    // rozh. 76: jméno zařízení pod věží v řadě s popisky rozhraní (ne štítek přes okraj horní buňky)
+    const tname = `<span class="tname">${esc(n.label)}</span>`;
     // rozhodnutí 48: věž routeru sahá do L3 (L4–L7 router pro tranzitní paket nečte)
-    cells.push(`<div class="tower3 ${n.type}${act ? ' act' : ''}" style="grid-column:${2 * k + 2}" aria-label="${esc(`${n.label}: vrstvy L1 až L${top}`)}"><span class="tname">${esc(n.label)}</span>${t}${arrows}</div>`);
+    cells.push(`<div class="tower3 ${n.type}${act ? ' act' : ''}" style="grid-column:${2 * k + 2}" aria-label="${esc(`${n.label}: vrstvy L1 až L${top}`)}">${t}${arrows}${tname}</div>`);
   });
   const rows = devs.some((id) => v.nodes[id].type === 'router') ? 3 : devs.length ? 2 : 1;
   return `<div class="m3 rows${rows}${bits ? ' on' : ''}" style="--nseg:${nSeg}">${cells.join('')}</div>`;
@@ -359,6 +372,14 @@ export function nestCaption3(v) {
   const where = DEV.has(dev?.type) ? `${what} v ${dev.label}` : what;
   const right = dev?.type === 'switch' ? `${dev.label} čte MAC (L2)` : dev?.type === 'router' ? `${dev.label} čte L1–L3` : '';
   return { left: `${m.name} · ${m.from} → ${m.to}${where ? ` (${where})` : ''}`, right };
+}
+
+/** Role sloupců podle skutečné zprávy (rozh. 50, 76): když jde zpráva zprava doleva (Echo Reply
+ *  Bob -> Alice), levý sloupec je příjemce a pravý odesílatel. Vrací true, když jsou role prohozené. */
+export function rolesSwapped3(v, pair) {
+  const m = currentMessage(v);
+  if (!m || !pair?.sender || !pair?.receiver) return false;
+  return m.from === label(v, pair.receiver) && m.to === label(v, pair.sender);
 }
 
 /** Prostřední blok: obálky u aktivní vrstvy, v routeru paket s TTL a starý / nový rámec. */

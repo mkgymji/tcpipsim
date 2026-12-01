@@ -67,6 +67,20 @@ else
     else
       echo "TEST OVLÁDÁNÍ SELHAL"; FAIL=1
     fi
+
+    echo "== Test vzhledu (tests/browser/layout.html): písmo, ořez, překryv, kontrast v 720p a 1080p"
+    # projde všechny kroky úrovní 1–4, úlohy 1–8, terminál a dialogy (3–3,5 min na Raspberry Pi 4);
+    # virtuální čas: čekání ve stránce nezdržuje, trvá jen měření
+    timeout 600 "$BROWSER" --headless --disable-gpu --no-sandbox --no-first-run \
+      --user-data-dir="$TMP/profile3" --allow-file-access-from-files \
+      --virtual-time-budget=3000000 \
+      --dump-dom "file://$ROOT/tests/browser/layout.html" >"$TMP/layout.html" 2>/dev/null
+    sed -n '/<pre id="result"/,/<\/pre>/p' "$TMP/layout.html" | sed -e 's/<[^>]*>//g' -e 's/&amp;/\&/g' -e 's/&gt;/>/g' -e 's/&lt;/</g' | head -60
+    if grep -q 'id="result" data-result="OK"' "$TMP/layout.html"; then
+      echo "Test vzhledu OK"
+    else
+      echo "TEST VZHLEDU SELHAL"; FAIL=1
+    fi
   fi
 fi
 
