@@ -35,7 +35,7 @@ Pro běžnou výuku informatiky nebo nižší ročníky se hodí jednodušší �
 síť poskládá a vyzkouší bez detailu hlaviček a příkazů:
 
 - [Stavba sítě](https://www.hampeiselearning.cz/procvicovani/aplikace/stavba-site/) (Hampeis E-Learning)
-- [Síťová stavebnice](https://site.zdenekstasta.cz/) (site.zdenekstasta.cz)
+- [Síťová stavebnice](https://site.zdenekstasta.cz/) ([Zdeněk Šťasta](https://zdenekstasta.cz/), učitel informatiky)
 
 ## Technika
 
