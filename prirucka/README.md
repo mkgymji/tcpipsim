@@ -5,5 +5,8 @@ Vývojářská dokumentace je ve složce `docs/`.
 
 - [Tahák příkazů terminálu](tahak.md): příkazy Windows, Cisco IOS a Linux po úrovních, co ukážou
   a na co se zeptat studentů. Tisknutelná A4. Generuje se z kódu (`node tools/tahak.mjs`).
+- Jednodušší simulátory pro běžnou informatiku a nižší ročníky: [Stavba sítě](https://www.hampeiselearning.cz/procvicovani/aplikace/stavba-site/)
+  (Hampeis E-Learning) a [Síťová stavebnice](https://site.zdenekstasta.cz/) (site.zdenekstasta.cz).
+  Hodí se před tcpipsim jako první seznámení se sítí.
 
 Průvodce úrovněmi (učitelská stránka ke každé úrovni) přijde po dokončení všech úrovní.

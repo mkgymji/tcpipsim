@@ -29,6 +29,14 @@ Simulátor je věrný v tom, na čem záleží (formáty hlaviček, pořadí zpr
 Kde by zjednodušení mohlo splést (například předvyplněná ARP tabulka v úrovni 2), je u kroku malý
 rozbalovací čip „≈ zjednodušeno“. Stejný text ukáže uvítací okno simulátoru (odkaz „O simulátoru“ v patičce).
 
+## Další simulátory
+
+Pro běžnou výuku informatiky nebo nižší ročníky se hodí jednodušší české nástroje, kde student
+síť poskládá a vyzkouší bez detailu hlaviček a příkazů:
+
+- [Stavba sítě](https://www.hampeiselearning.cz/procvicovani/aplikace/stavba-site/) (Hampeis E-Learning)
+- [Síťová stavebnice](https://site.zdenekstasta.cz/) (site.zdenekstasta.cz)
+
 ## Technika
 
 Čisté HTML, CSS a JavaScript (ES moduly), bez build kroku a bez cizích knihoven.
