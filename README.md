@@ -50,7 +50,6 @@ v `tests/vectors/`.
 - Didaktika a úrovně: `docs/didaktika.md`, scénáře `scenarios/`
 - Slovník pojmů: `docs/slovnik.md`
 - Specifikace protokolů: `docs/spec/`
-- Role agentů vývojového týmu: `.claude/agents/`
 
 ## Licence
 

@@ -1,7 +1,7 @@
 # Rozhodnutí orchestrátora
 
-Sjednocení výstupů rolí. Platí, dokud je nové rozhodnutí nezmění. Agenti: tohle čti
-po `CLAUDE.md` a před svými dokumenty; při rozporu s jiným dokumentem platí tento soubor.
+Sjednocení výstupů rolí. Platí, dokud je nové rozhodnutí nezmění. Tohle čti
+před ostatními dokumenty; při rozporu s jiným dokumentem platí tento soubor.
 
 ## 2026-11-24 — iterace 1, sjednocení specifikace
 

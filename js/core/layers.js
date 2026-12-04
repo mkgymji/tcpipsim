@@ -1,5 +1,5 @@
 // Vrstvové modely ISO/OSI a TCP/IP. Čistá data, bez DOM.
-// Terminologie podle docs/spec/model.md kap. 1 a CLAUDE.md.
+// Terminologie podle docs/spec/model.md kap. 1.
 
 // Rozhodnutí 49 (schválil Michal 2026-11-25, ruší rozhodnutí 18): texty podle prezentace „3. TCP/IP - L4“.
 const NIC = 'firmware síťového rozhraní';

@@ -7,7 +7,7 @@ jednotlivých protokolů jsou v samostatných souborech (`ethernet.md`, `arp.md`
 
 ## 1. Vrstvové modely a terminologie
 
-Simulátor používá terminologii z Michalových prezentací (viz `CLAUDE.md`).
+Simulátor používá terminologii z Michalových prezentací (slovník pojmů v `docs/slovnik.md`).
 
 | ISO/OSI | Číslo | TCP/IP | PDU (jak se říká) | Adresace | Kdo se stará |
 |---|---|---|---|---|---|
